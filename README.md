@@ -1,6 +1,33 @@
-# Academia Bans
+# Academia BSA
 
 Portal del team hecho con HTML, CSS, JavaScript, Firebase y PWA.
+
+## Academia BSA 1.5 — exámenes del viernes y acceso a Tareas
+
+1. Haz una copia de las reglas publicadas. En Firebase → Firestore Database → Reglas, publica el `firestore.rules` de este ZIP. Si tienes cambios propios, combina las secciones de Examen, Tareas y premio de examen en Monederos sin perderlos.
+2. Copia el proyecto al repositorio y publica en GitHub Pages. La PWA actualiza el caché a v32. Tareas sigue filtrando por casa y grado; el aviso anterior de v17 no era un indicador de versión.
+3. Con una cuenta de profesor, entra a **Examen → Editor**, selecciona un viernes futuro y guarda el borrador o publícalo. Máximo 16 preguntas y hasta 10 opciones por pregunta. A partir de las 8:00 a. m. de ese viernes (CDMX), el editor queda bloqueado.
+4. El alumno entra desde **Calendario → Examen semanal**. Se acepta un envío por alumno y fecha, sin cronómetro, desde las 8:00 a. m. y antes de las 11:00 p. m. del viernes (CDMX).
+5. En **Examen → Respuestas**, cualquier profe elige la fecha y califica cada pregunta de 0 a 100. La nota final es el promedio de preguntas; no modifica el promedio de Tareas. El profe puede agregar retroalimentación y elegir un total de 0 a 1000 monedas. El premio se guarda una sola vez y paga la deuda antes de sumarse al saldo.
+6. El alumno consulta su nota en **Examen → Mi resultado**, eligiendo la fecha. La prueba del 7 de diciembre de 2026 queda en el historial y no acepta más entregas.
+
+No crees colecciones a mano. Para conceder otra oportunidad mientras el horario siga abierto, elimina la entrega solo si aún no ha sido calificada. No elimines el registro de calificación: hacerlo no revierte el premio. El ID de cada examen identifica la fecha (por ejemplo, 2026-12-11 corresponde a 20798).
+
+Mensaje para WhatsApp:
+
+> 📅 Horario semanal BSA · Todas las casas y grados
+> Lunes: entrega de actividad.
+> Miércoles: solo dudas.
+> Viernes: examen de 8:00 a. m. a 11:00 p. m. (hora de CDMX).
+> Entra a Calendario → Examen semanal. Solo hay una entrega por alumno.
+
+## Academia BSA 1.3 — nuevo diseño
+
+- **Ajustes** reúne la credencial, el tema Sistema/Claro/Oscuro, el tamaño de la interfaz (90–130 %), la instalación y el cierre de sesión. El tema y el tamaño se guardan en el navegador del dispositivo.
+- **Dirección** abre un borrador de WhatsApp para el contacto elegido. Los contactos se editan en `js/settings.js`; como el sitio es estático, los números son visibles en su código público.
+- **Inicio** tiene un banner nuevo con el logo y los cuatro palos. Las imágenes personalizadas de `assets/images/members/` siguen teniendo prioridad si existen.
+- En celular, **Más** reúne el resto de los enlaces. La navegación muestra **Casa** para alumnos y **Alumnos** para profes.
+- Para publicar, sube el contenido completo de esta carpeta a GitHub Pages. No necesitas volver a publicar reglas de Firestore. Si ya tienes la PWA y aún se ve el diseño anterior, cierra las ventanas de la app y vuelve a abrirla para activar el caché v27.
 
 ## Abrirlo en VS Code
 
@@ -51,7 +78,7 @@ Los nombres deben estar en minúsculas. Si falta una foto, aparecerá el icono g
 
 - `pages/home.html`: tablón general con publicaciones, respuestas y likes.
 - `pages/reglas.html`: reglas del team.
-- `pages/lore.html`: lore de Academia Bans.
+- `pages/lore.html`: lore de Academia BSA.
 - `pages/calendario.html`: horario y examen de los viernes.
 - `pages/tareas.html`: espacio preparado para el sistema de tareas.
 - `pages/casa.html`: información e integrantes de la casa asignada.

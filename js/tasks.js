@@ -376,7 +376,7 @@ async function renderStudentPanel() {
   root.append(toolbar);
   const list = el("div", "task-list"); root.append(list);
   if (!["A", "B", "S"].includes(profileGrade)) { list.append(messageBox("Tu perfil no tiene un grado válido. Dirección debe asignarte A, B o S.")); return; }
-  const studentHouse = String(profile.casa || "").replace(/^Casa\s+/i, "");
+  const studentHouse = String(profile.casa || "").trim().replace(/^Casa\s+/i, "");
   if (!VALID_HOUSES.includes(studentHouse)) { list.append(messageBox("Tu perfil no tiene una casa válida. Dirección debe asignarte una casa.")); return; }
   try {
     let taskSnapshot;
@@ -385,13 +385,17 @@ async function renderStudentPanel() {
       taskSnapshot = await getDocs(query(collection(db, "tareas"), where("casasDestino", "array-contains", studentHouse)));
     } catch (error) {
       console.error("Firestore rechazó la consulta de tareas:", error);
-      throw new Error("Firestore bloqueó la lectura de tareas. Revisa que las reglas v17 estén publicadas.");
+      throw new Error(error.code === "permission-denied"
+        ? "No se autorizó la consulta de tareas de tu casa. Dirección debe revisar tu perfil y las reglas actuales de Firestore."
+        : "No se pudieron cargar las tareas. Revisa tu conexión y vuelve a intentar.");
     }
     try {
       deliverySnapshot = await getDocs(query(collection(db, "entregas"), where("alumnoId", "==", auth.currentUser.uid)));
     } catch (error) {
       console.error("Firestore rechazó la consulta de entregas:", error);
-      throw new Error("Firestore bloqueó la lectura de tus entregas. Revisa que las reglas v17 estén publicadas.");
+      throw new Error(error.code === "permission-denied"
+        ? "No se autorizó la consulta de tus entregas. Contacta a Dirección."
+        : "No se pudieron cargar tus entregas. Revisa tu conexión y vuelve a intentar.");
     }
     const tasks = taskSnapshot.docs.map(item => ({ id: item.id, ...item.data() }))
       .filter(task => normalizeGrade(task.grado) === profileGrade || normalizeGrade(task.grado) === "Todos").sort(taskSort);

@@ -4,9 +4,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Academia Bans</title>
-  <meta name="description" content="Portal académico del team Academia Bans">
-  <meta name="theme-color" content="#17090a">
+  <title>Academia BSA</title>
+  <meta name="description" content="Portal académico del team BSA">
+  <meta name="theme-color" content="#17151d">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="./pwa/manifest.webmanifest">
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
@@ -17,18 +17,20 @@
   <link rel="stylesheet" href="./css/tasks.css">
   <link rel="stylesheet" href="./css/economy.css">
   <link rel="stylesheet" href="./css/community.css">
+  <link rel="stylesheet" href="./css/academia.css">
+  <script src="./js/appearance.js"></script>
 </head>
 
 <body>
   <main class="login-screen" id="login-screen">
     <section class="login-copy" aria-labelledby="login-title">
       <p class="kicker">El conocimiento es magia</p>
-      <h1 id="login-title">Academia<br><em>Bans</em></h1>
+      <h1 id="login-title">Academia<br><em>BSA</em></h1>
       <p>Entra con los datos que te entregó la dirección.</p>
     </section>
     <section class="login-card">
-      <span class="crest">
-        <img src="./assets/images/logo.png" alt="">
+      <span class="mini-crest">
+        <img src="./assets/images/logo.png" alt="BSA">
       </span>
       <p class="kicker">Portal académico</p>
       <h2>Abre las puertas</h2>
@@ -65,26 +67,29 @@
   <main class="portal" id="portal" hidden>
     <div class="portal-frame">
       <header class="topbar">
-        <a class="wordmark" href="#home" data-route="home" aria-label="Academia Bans, inicio"><span
-            class="crest">B</span><span>Academia <strong>Bans</strong></span></a>
-        <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false"
-          aria-controls="main-nav">Menú</button>
+        <a class="wordmark" href="#home" data-route="home" aria-label="BSA, inicio">
+          <img class="wordmark-logo" src="./assets/images/logo.png" alt="">
+          <span>Academia <strong>BSA</strong></span>
+        </a>
         <nav class="main-nav" id="main-nav" aria-label="Navegación principal">
-          <a href="#home" data-route="home">Home</a>
+          <a href="#home" data-route="home">Inicio</a>
           <a href="#reglas" data-route="reglas">Reglas</a>
           <a href="#lore" data-route="lore">Lore</a>
           <a href="#ajustes" data-route="ajustes">Ajustes</a>
         </nav>
       </header>
 
-      <section class="banner" aria-label="Banner de Academia Bans">
-        <img id="academy-banner" src="./assets/images/banner-placeholder.svg" alt="Banner de Academia Bans">
-        <div class="banner-fallback"><span>Academia Bans</span><small>Reemplaza assets/images/banner.png con tu
-            banner</small></div>
+      <section class="banner" id="portal-banner" aria-label="Academia BSA">
+        <div class="banner-brand">
+          <img src="./assets/images/logo.png" alt="">
+          <div><p>El conocimiento es magia</p><strong>Academia BSA</strong></div>
+          <span aria-hidden="true">♥ ♦ ♣ ♠</span>
+        </div>
+        <img id="academy-banner" hidden alt="">
       </section>
 
       <div class="portal-body">
-        <aside class="profile-sidebar">
+        <aside class="profile-sidebar" id="academic-menu">
           <div class="portrait-frame"><img id="member-photo" src="./assets/images/members/default-member.svg"
               alt="Foto del integrante"></div>
           <h2><span id="member-name">Integrante</span><span id="member-badges" class="identity-badges"></span></h2>
@@ -95,15 +100,18 @@
             <a href="#calendario" data-route="calendario" id="calendar-link"><span>Calendario</span><b>☾</b></a>
             <a href="#alumnos" data-route="alumnos" id="students-link" hidden><span>Alumnos</span><b>♟</b></a>
             <a href="#reportes" data-route="reportes" id="reports-link" hidden><span>Reportes</span><b>⚑</b></a>
+            <a href="#examen" data-route="examen" id="exam-link" hidden><span>Examen</span><b>✎</b></a>
             <a href="#tareas" data-route="tareas" id="tasks-link"><span>Tareas</span><b>✦</b></a>
             <a href="#tienda" data-route="tienda" id="store-link"><span>Tienda</span><b><img class="nav-coin"
                   src="./assets/images/coin.png" alt=""></b></a>
             <a href="#solicitudes" data-route="solicitudes" id="admin-requests-link" hidden><span>Solicitudes</span><b
                 id="admin-request-count">◆</b></a>
           </nav>
-          <button class="sidebar-button" id="install-app" type="button">Instalar app</button>
-          <p class="install-message" id="install-message" role="status" aria-live="polite"></p>
-          <button class="logout-button" id="logout-button" type="button">Cerrar sesión</button>
+          <nav class="more-links" aria-label="Otros accesos">
+            <a href="#reglas" data-route="reglas">Reglas</a>
+            <a href="#lore" data-route="lore">Lore</a>
+            <a href="#ajustes" data-route="ajustes">Ajustes</a>
+          </nav>
         </aside>
 
         <section class="content-panel" id="page-content" aria-live="polite" aria-busy="false">
@@ -113,7 +121,14 @@
         </section>
       </div>
     </div>
-    <footer>Academia Bans <span>✦</span> Aprender · Imaginar · Crear</footer>
+    <footer>Academia BSA <span>✦</span> Aprender · Imaginar · Crear</footer>
+    <nav class="mobile-nav" aria-label="Navegación móvil">
+      <a href="#home" data-route="home"><span aria-hidden="true">⌂</span>Inicio</a>
+      <a href="#tareas" data-route="tareas"><span aria-hidden="true">✦</span>Tareas</a>
+      <a href="#casa" data-route="casa" id="mobile-house-link"><span aria-hidden="true">♠</span>Casa</a>
+      <a href="#alumnos" data-route="alumnos" id="mobile-students-link" hidden><span aria-hidden="true">♟</span>Alumnos</a>
+      <button id="menu-toggle" type="button" aria-expanded="false" aria-controls="academic-menu"><span aria-hidden="true">☰</span>Más</button>
+    </nav>
   </main>
 
   <script src="./js/pwa.js" defer></script>

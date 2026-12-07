@@ -22,6 +22,180 @@ service cloud.firestore {
       return loggedIn() && myProfile().rol == "profesor";
     }
 
+    function examDay(id) {
+      return int(id);
+    }
+
+    function validExamId(id) {
+      return id == '20794' || (id.matches('^[1-9][0-9]{4}$') && examDay(id) % 7 == 1);
+    }
+
+    // El ID es el día local expresado como número de días desde 1970-01-01.
+    function examOpening(id) {
+      return timestamp.value(examDay(id) * 86400000 + 50400000);
+    }
+
+    function examIsOpen(id) {
+      return id != '20794' && validExamId(id) && request.time >= examOpening(id)
+        && request.time < examOpening(id) + duration.value(15, 'h');
+    }
+
+    function canEditExam(id) {
+      return id != '20794' && request.time < examOpening(id);
+    }
+
+    function validExamQuestion(questions, i) {
+      return questions.size() <= i || (
+        questions[i] is map
+        && questions[i].keys().hasAll(['texto', 'tipo', 'opciones'])
+        && questions[i].keys().hasOnly(['texto', 'tipo', 'opciones'])
+        && questions[i].texto is string && questions[i].texto.size() <= 450
+        && questions[i].opciones is list
+        && (questions[i].tipo == 'abierta' && questions[i].opciones.size() == 0
+          || questions[i].tipo == 'opcion' && questions[i].opciones.size() >= 2
+            && questions[i].opciones.size() <= 10)
+      );
+    }
+
+    function validExam(data) {
+      let questions = data.preguntas;
+      return data.keys().hasAll(['preguntas', 'estado', 'revision'])
+        && data.keys().hasOnly(['preguntas', 'estado', 'revision'])
+        && data.estado in ['borrador', 'publicado']
+        && data.revision is int && data.revision > 0
+        && questions is list && questions.size() <= 16
+        && (data.estado == 'borrador' || questions.size() > 0)
+        && validExamQuestion(questions, 0)
+        && validExamQuestion(questions, 1)
+        && validExamQuestion(questions, 2)
+        && validExamQuestion(questions, 3)
+        && validExamQuestion(questions, 4)
+        && validExamQuestion(questions, 5)
+        && validExamQuestion(questions, 6)
+        && validExamQuestion(questions, 7)
+        && validExamQuestion(questions, 8)
+        && validExamQuestion(questions, 9)
+        && validExamQuestion(questions, 10)
+        && validExamQuestion(questions, 11)
+        && validExamQuestion(questions, 12)
+        && validExamQuestion(questions, 13)
+        && validExamQuestion(questions, 14)
+        && validExamQuestion(questions, 15);
+    }
+
+    function validExamAnswer(answers, questions, i) {
+      return questions.size() <= i || (
+        questions[i].tipo == 'abierta' && answers[i] is string
+          && answers[i].size() > 0 && answers[i].size() <= 2000
+        || questions[i].tipo == 'opcion' && answers[i] is int
+          && answers[i] >= 0 && answers[i] < questions[i].opciones.size()
+      );
+    }
+
+    function validExamAnswers(answers, questions) {
+      return answers is list && answers.size() == questions.size()
+        && questions.size() > 0 && questions.size() <= 16
+        && validExamAnswer(answers, questions, 0)
+        && validExamAnswer(answers, questions, 1)
+        && validExamAnswer(answers, questions, 2)
+        && validExamAnswer(answers, questions, 3)
+        && validExamAnswer(answers, questions, 4)
+        && validExamAnswer(answers, questions, 5)
+        && validExamAnswer(answers, questions, 6)
+        && validExamAnswer(answers, questions, 7)
+        && validExamAnswer(answers, questions, 8)
+        && validExamAnswer(answers, questions, 9)
+        && validExamAnswer(answers, questions, 10)
+        && validExamAnswer(answers, questions, 11)
+        && validExamAnswer(answers, questions, 12)
+        && validExamAnswer(answers, questions, 13)
+        && validExamAnswer(answers, questions, 14)
+        && validExamAnswer(answers, questions, 15);
+    }
+
+    function validExamSubmission(examId, data) {
+      let exam = get(/databases/$(database)/documents/examenes/$(examId)).data;
+      return exam.estado == 'publicado'
+        && data.keys().hasAll(['respuestas', 'entregadaEn', 'revision'])
+        && data.keys().hasOnly(['respuestas', 'entregadaEn', 'revision'])
+        && data.revision == exam.revision
+        && data.entregadaEn == request.time
+        && validExamAnswers(data.respuestas, exam.preguntas);
+    }
+
+    function validExamScore(scores, i) {
+      return scores.size() <= i || (scores[i] is int && scores[i] >= 0 && scores[i] <= 100);
+    }
+
+    function validExamScores(scores) {
+      return scores is list && scores.size() > 0 && scores.size() <= 16
+        && validExamScore(scores, 0)
+        && validExamScore(scores, 1)
+        && validExamScore(scores, 2)
+        && validExamScore(scores, 3)
+        && validExamScore(scores, 4)
+        && validExamScore(scores, 5)
+        && validExamScore(scores, 6)
+        && validExamScore(scores, 7)
+        && validExamScore(scores, 8)
+        && validExamScore(scores, 9)
+        && validExamScore(scores, 10)
+        && validExamScore(scores, 11)
+        && validExamScore(scores, 12)
+        && validExamScore(scores, 13)
+        && validExamScore(scores, 14)
+        && validExamScore(scores, 15);
+    }
+
+    function examGradeWalletMatches(examId, uid, grade) {
+      let before = get(/databases/$(database)/documents/monederos/$(uid)).data;
+      let after = getAfter(/databases/$(database)/documents/monederos/$(uid)).data;
+      let paid = debtPart(grade.monedas, before.deuda);
+      return grade.monedasADueda == paid && after.deuda == before.deuda - paid
+        && after.saldo == before.saldo + grade.monedas - paid
+        && after.ultimaOperacion == examId && after.tipoOperacion == 'premio_examen'
+        && after.actualizadaEn == request.time;
+    }
+
+    function validExamGrade(examId, uid, grade) {
+      let delivery = get(/databases/$(database)/documents/examenes/$(examId)/entregas/$(uid)).data;
+      let keys = ['puntajes', 'comentario', 'monedas', 'monedasADueda', 'profesorId', 'calificadaEn', 'entregadaEn'];
+      return grade.keys().hasAll(keys) && grade.keys().hasOnly(keys)
+        && grade.entregadaEn == delivery.entregadaEn
+        && validExamScores(grade.puntajes) && grade.puntajes.size() == delivery.respuestas.size()
+        && grade.comentario is string && grade.comentario.size() <= 500
+        && grade.profesorId == request.auth.uid && grade.calificadaEn == request.time
+        && grade.monedas is int && grade.monedas >= 0 && grade.monedas <= 1000
+        && (grade.monedas == 0 ? grade.monedasADueda == 0 : examGradeWalletMatches(examId, uid, grade));
+    }
+
+    match /examenes/{examId} {
+      allow get: if isTeacher() || (isStudent() && examIsOpen(examId)
+        && (resource == null || resource.data.estado == 'publicado'));
+      allow create: if isTeacher() && validExamId(examId)
+        && canEditExam(examId) && validExam(request.resource.data)
+        && request.resource.data.revision == 1;
+      allow update: if isTeacher() && validExamId(examId)
+        && canEditExam(examId) && validExam(request.resource.data)
+        && request.resource.data.revision == resource.data.revision + 1;
+      allow list, delete: if false;
+
+      match /entregas/{uid} {
+        allow get: if isTeacher() || (isStudent() && request.auth.uid == uid);
+        allow list: if isTeacher();
+        allow create: if isStudent() && request.auth.uid == uid && examIsOpen(examId)
+          && validExamSubmission(examId, request.resource.data);
+        allow update, delete: if false;
+      }
+
+      match /calificaciones/{uid} {
+        allow get: if isTeacher() || (isStudent() && request.auth.uid == uid);
+        allow list: if isTeacher();
+        allow create: if isTeacher() && validExamId(examId) && validExamGrade(examId, uid, request.resource.data);
+        allow update, delete: if false;
+      }
+    }
+
     function isAdmin() {
       return loggedIn() && (myProfile().get("esAdmin", false) == true || myProfile().rol == "admin");
     }
@@ -56,7 +230,8 @@ service cloud.firestore {
     }
 
     function targetsMyHouse(houses) {
-      return houses is list && (
+      // Para listados, cada rama coincide con el array-contains de la consulta.
+      return (
         (myProfile().casa in ["Concordia", "Casa Concordia"] && "Concordia" in houses)
         || (myProfile().casa in ["Divitiae", "Casa Divitiae"] && "Divitiae" in houses)
         || (myProfile().casa in ["Fatum", "Casa Fatum"] && "Fatum" in houses)
@@ -263,6 +438,21 @@ service cloud.firestore {
           ]);
       }
 
+      function examReward() {
+        let id = request.resource.data.ultimaOperacion;
+        let result = /databases/$(database)/documents/examenes/$(id)/calificaciones/$(uid);
+        return request.resource.data.tipoOperacion == 'premio_examen' && validExamId(id)
+          && isTeacher() && !exists(result) && existsAfter(result)
+          && getAfter(result).data.profesorId == request.auth.uid
+          && getAfter(result).data.calificadaEn == request.time
+          && getAfter(result).data.monedas > 0
+          && request.resource.data.saldo == resource.data.saldo + getAfter(result).data.monedas - getAfter(result).data.monedasADueda
+          && request.resource.data.deuda == resource.data.deuda - getAfter(result).data.monedasADueda
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'saldo', 'deuda', 'ultimaOperacion', 'tipoOperacion', 'actualizadaEn'
+          ]);
+      }
+
       function warningDebt() {
         return isTeacher()
           && handlesStudent(uid)
@@ -360,11 +550,12 @@ service cloud.firestore {
 
       allow update: if loggedIn() && (
         walletMigration()
-        || (commonWalletUpdate() && (
+        || (commonWalletUpdate() && (request.resource.data.tipoOperacion == 'premio_examen'
+          ? examReward() : (
           transferOut() || transferIn() || characterPurchase() || testPurchase() || profileImagePurchase()
           || gradeReward() || characterRefund() || testRefund() || profileImageRefund()
           || warningDebt() || debtPayment()
-        ))
+        )))
       );
 
       allow delete: if false;
@@ -480,11 +671,8 @@ service cloud.firestore {
     }
 
     match /tareas/{taskId} {
-      allow read: if loggedIn() && (
-        resource.data.profesorId == request.auth.uid
-        || (isStudent()
-          && targetsMyHouse(resource.data.casasDestino))
-      );
+      allow get, list: if isTeacher() && resource.data.profesorId == request.auth.uid;
+      allow get, list: if isStudent() && targetsMyHouse(resource.data.casasDestino);
 
       allow create: if isTeacher()
         && myProfile().get("casasACargo", []) is list

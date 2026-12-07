@@ -7,27 +7,31 @@ let profile = null;
 const houses = {
   Concordia: {
     symbol: "♥",
+    crest: "concordia.png",
     meaning: "Unión y lealtad",
     motto: "Muchas almas, una sola fuerza.",
-    description: "Casa Concordia reúne a quienes encuentran poder en los vínculos, la empatía y la cooperación. Sus integrantes protegen aquello que aman y saben que ninguna magia es más fuerte que la creada en conjunto."
+    description: "Casa Concordia reúne a quienes encuentran poder en los vínculos, la empatía y la cooperación. Sus integrantes protegen aquello que aman y saben que ninguna magia es más fuerte que la creada en conjunto. Se dice que sus primeros miembros llegaron a la Academia desde lugares distintos, pero lograron convertir sus diferencias en una fuerza compartida. En Concordia, escuchar también es una forma de valentía: cada voz cuenta y cada promesa fortalece el hogar que construyen. Su escudo recuerda que la unión no significa ser iguales, sino elegir avanzar y cuidarse mutuamente."
   },
   Divitiae: {
     symbol: "♦",
+    crest: "divitiae.png",
     meaning: "Ambición y abundancia",
     motto: "El ingenio transforma el deseo en grandeza.",
-    description: "Casa Divitiae pertenece a las mentes astutas, decididas y creativas. Sus integrantes buscan crecer, construir y convertir cada oportunidad en algo valioso para sí mismos y para la Academia."
+    description: "Casa Divitiae pertenece a las mentes astutas, decididas y creativas. Sus integrantes buscan crecer, construir y convertir cada oportunidad en algo valioso para sí mismos y para la Academia. Su historia habla de estudiantes que aprendieron a reconocer tesoros donde otros solo veían obstáculos: una idea, una alianza o una posibilidad inesperada. Aquí la ambición no consiste únicamente en acumular, sino en imaginar lo que todavía puede llegar a existir. Quienes llevan este escudo confían en su ingenio, trabajan por sus metas y procuran que sus logros abran nuevos caminos."
   },
   Fatum: {
     symbol: "♣",
+    crest: "fatum.png",
     meaning: "Destino y fortuna",
     motto: "El azar favorece a quien sabe leer sus señales.",
-    description: "Casa Fatum acoge a quienes confían en su intuición y reconocen los caminos invisibles del destino. Son adaptables, curiosos y capaces de encontrar posibilidades donde otros solo ven casualidad."
+    description: "Casa Fatum acoge a quienes confían en su intuición y reconocen los caminos invisibles del destino. Son adaptables, curiosos y capaces de encontrar posibilidades donde otros solo ven casualidad. Sus antiguas leyendas cuentan que la fortuna rara vez anuncia su llegada; deja señales pequeñas para quien sabe observar. Por eso, sus integrantes exploran, preguntan y no temen cambiar de rumbo cuando aparece una oportunidad. El trébol de su escudo representa los caminos que se cruzan y la esperanza de que incluso lo inesperado pueda convertirse en un comienzo."
   },
   Virtus: {
     symbol: "♠",
+    crest: "virtus.png",
     meaning: "Valor y determinación",
     motto: "Avanzar, incluso cuando el miedo acompaña.",
-    description: "Casa Virtus representa el coraje, la disciplina y la voluntad de actuar. Sus integrantes enfrentan los desafíos de frente y utilizan su fortaleza para defender sus ideales y a quienes los rodean."
+    description: "Casa Virtus representa el coraje, la disciplina y la voluntad de actuar. Sus integrantes enfrentan los desafíos de frente y utilizan su fortaleza para defender sus ideales y a quienes los rodean. La tradición de la casa enseña que ser valiente no significa no sentir miedo, sino decidir qué merece ser protegido aun cuando el camino sea difícil. Sus miembros entrenan la paciencia junto con la determinación, porque la fuerza verdadera también sabe cuándo detenerse y pedir ayuda. La pica de su escudo simboliza el compromiso de mantenerse firmes sin olvidar la compasión."
   }
 };
 
@@ -99,8 +103,8 @@ export async function initHousePage() {
   root.dataset.house = houseName.toLowerCase();
   root.innerHTML = `
     <article class="house-lore-card">
-      <span class="house-great-symbol" aria-hidden="true">${house.symbol}</span>
-      <div><p class="kicker">Lema de la casa</p><h2>${house.motto}</h2><p>${house.description}</p></div>
+      <img class="house-crest" src="./assets/images/escudos/${house.crest}" alt="Escudo de la Casa ${houseName}">
+      <div class="house-lore-copy"><p class="kicker">Lema de la casa</p><h2>${house.motto}</h2><p>${house.description}</p></div>
     </article>
     <section class="ranking-panel"><p class="kicker">Popularidad</p><h2>Ranking de la casa</h2><div class="ranking-list" id="house-ranking-list"></div></section>
     <div class="house-members-heading"><div><p class="kicker">Compañeros</p><h2>Integrantes de la casa</h2></div><span id="house-members-count">Buscando…</span></div>

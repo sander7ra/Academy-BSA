@@ -110,32 +110,11 @@ function setMemberPhoto(username, name) {
 
 function setMemberBanner(username, name) {
   const banner = $("academy-banner");
-
-  const personalBanner =
-    `./assets/images/members/${memberSlug(username)}-banner.png`;
-
-  const defaultBanner =
-    "./assets/images/banner.png";
-
-  const placeholderBanner =
-    "./assets/images/banner-placeholder.svg";
-
-  let fallbackStep = 0;
-
+  banner.hidden = true;
   banner.alt = `Banner de ${name}`;
-
-  banner.onerror = () => {
-    if (fallbackStep === 0) {
-      fallbackStep = 1;
-      banner.src = defaultBanner;
-      return;
-    }
-
-    banner.onerror = null;
-    banner.src = placeholderBanner;
-  };
-
-  banner.src = personalBanner;
+  banner.onload = () => { banner.hidden = false; };
+  banner.onerror = () => { banner.hidden = true; };
+  banner.src = `./assets/images/members/${memberSlug(username)}-banner.png`;
 }
 
 async function syncPublicProfile(profile) {
@@ -182,9 +161,12 @@ async function showPortal(profile) {
   const teacher = profile.rol === "profesor";
   const student = profile.rol === "alumno";
   $("house-link").hidden = !student;
+  $("mobile-house-link").hidden = !student;
   $("calendar-link").hidden = !student;
   $("students-link").hidden = !teacher;
+  $("mobile-students-link").hidden = !teacher;
   $("reports-link").hidden = !teacher;
+  $("exam-link").hidden = !teacher;
 
   if (teacher) {
     const houses = Array.isArray(profile.casasACargo) ? profile.casasACargo : [];
@@ -342,14 +324,18 @@ $("check-suspension").addEventListener("click", async () => {
 
 $("suspension-logout").addEventListener("click", () => signOut(auth));
 
-$("logout-button").addEventListener(
+$("page-content").addEventListener(
   "click",
-  async () => {
+  async event => {
+    const button = event.target.closest("#logout-button");
+    if (!button) return;
+    button.disabled = true;
     try {
       await signOut(auth);
     } catch {
-      $("logout-button").textContent =
-        "No se pudo cerrar. Reintentar";
+      button.textContent = "No se pudo cerrar. Reintentar";
+    } finally {
+      button.disabled = false;
     }
   }
 );

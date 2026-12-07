@@ -25,13 +25,11 @@
     background-position: 0 0, 0 21px, 21px -21px, -21px 0
 }
 
-.wordmark {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    text-decoration: none;
-    font: 500 1.15rem 'Cormorant Garamond', serif;
-    letter-spacing: .08em
+.wordmark-logo {
+    display: block;
+    width: 90px;
+    height: 90px;
+    object-fit: contain;
 }
 
 .wordmark strong {
@@ -223,9 +221,9 @@
 
 .house-lore-card {
     display: grid;
-    grid-template-columns: 130px 1fr;
+    grid-template-columns: minmax(170px, 220px) 1fr;
     align-items: center;
-    gap: 26px;
+    gap: clamp(22px, 4vw, 38px);
     overflow: hidden;
     padding: 28px;
     border: 1px solid #d5bfc0;
@@ -234,16 +232,15 @@
     box-shadow: 0 16px 35px #4d111611
 }
 
-.house-great-symbol {
-    display: grid;
-    place-items: center;
-    width: 130px;
-    height: 130px;
-    border: 1px solid color-mix(in srgb, var(--house-color) 55%, white);
-    border-radius: 50%;
-    background: #fff9;
-    color: var(--house-color);
-    font: 600 5rem 'Cormorant Garamond', serif
+.house-crest {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border: 1px solid color-mix(in srgb, var(--house-color) 40%, white);
+    border-radius: 18px;
+    background: var(--house-soft);
+    box-shadow: 0 12px 28px #30101420
 }
 
 .house-lore-card h2 {
@@ -604,15 +601,10 @@
     }
 
     .house-lore-card {
-        grid-template-columns: 90px 1fr;
+        grid-template-columns: minmax(120px, 170px) 1fr;
         padding: 20px
     }
 
-    .house-great-symbol {
-        width: 90px;
-        height: 90px;
-        font-size: 3.6rem
-    }
 }
 
 @media(max-width:520px) {
@@ -646,8 +638,9 @@
         text-align: center
     }
 
-    .house-great-symbol {
-        margin: auto
+    .house-crest {
+        width: min(100%, 280px);
+        margin: 0 auto
     }
 
     .house-members-heading {

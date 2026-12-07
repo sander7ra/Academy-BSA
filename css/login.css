@@ -47,12 +47,21 @@
 .mini-crest {
     display: grid;
     place-items: center;
-    width: 58px;
-    height: 58px;
-    border: 1px solid var(--gold);
+    width: 64px;
+    height: 64px;
+    flex: 0 0 64px;
+    overflow: hidden;
     border-radius: 50%;
-    font: 2rem 'Cormorant Garamond', serif;
-    color: var(--gold)
+}
+
+.mini-crest img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    transform: scale(1.15);
+
 }
 
 .login-card h2 {

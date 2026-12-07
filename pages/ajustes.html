@@ -1,1 +1,55 @@
-<div class="soon"><span>✦</span><p class="kicker">Ajustes</p><h1>Próximamente</h1><p>Este espacio todavía se encuentra bajo encantamiento.</p></div>
+<header class="page-heading">
+  <p class="kicker">Tu espacio</p>
+  <h1>Ajustes</h1>
+  <p>Personaliza cómo se ve BSA y encuentra ayuda de Dirección.</p>
+</header>
+<div class="settings-grid">
+  <section class="settings-card" aria-labelledby="settings-profile-title">
+    <p class="kicker">Credencial</p>
+    <h2 id="settings-profile-title">Tu perfil</h2>
+    <div class="settings-profile">
+      <img class="avatar" id="settings-photo" src="./assets/images/members/default-member.svg" alt="">
+      <div><strong id="settings-name"></strong><p id="settings-role"></p></div>
+    </div>
+    <dl class="settings-details">
+      <div id="settings-grade-row"><dt>Grado</dt><dd id="settings-grade"></dd></div>
+      <div><dt id="settings-house-label">Casa</dt><dd id="settings-house"></dd></div>
+    </dl>
+  </section>
+  <section class="settings-card" aria-labelledby="settings-appearance-title">
+    <p class="kicker">A tu manera</p>
+    <h2 id="settings-appearance-title">Apariencia</h2>
+    <label for="settings-theme">Tema de la app</label>
+    <select class="settings-select" id="settings-theme">
+      <option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option>
+    </select>
+    <p id="settings-size-label">Tamaño del contenido</p>
+    <div class="settings-stepper" role="group" aria-labelledby="settings-size-label">
+      <button type="button" id="settings-smaller" aria-label="Reducir tamaño">−</button>
+      <output id="settings-scale" aria-live="polite"></output>
+      <button type="button" id="settings-larger" aria-label="Aumentar tamaño">+</button>
+    </div>
+    <p class="settings-note">Se guarda en este navegador, no en tu cuenta.</p>
+    <button type="button" id="settings-reset" class="store-secondary">Restablecer apariencia</button>
+  </section>
+  <section class="settings-card">
+    <p class="kicker">Estamos para ayudarte</p>
+    <h2>Dirección</h2>
+    <p>Elige a alguien del staff. WhatsApp abrirá un borrador que puedes editar antes de enviarlo.</p>
+    <details class="settings-contact">
+      <summary>Contactar a Dirección</summary>
+      <ul id="settings-staff"></ul>
+    </details>
+  </section>
+  <section class="settings-card">
+    <p class="kicker">En tu dispositivo</p>
+    <h2>Aplicación</h2>
+    <p>Academia BSA · Versión 1.5</p>
+    <button class="store-secondary" id="install-app" type="button">Instalar app</button>
+    <p class="settings-note" id="install-message" role="status"></p>
+  </section>
+  <section class="settings-card settings-session">
+    <div><h2>Sesión</h2><p>Tu progreso seguirá guardado cuando salgas.</p></div>
+    <button class="store-secondary" id="logout-button" type="button">Cerrar sesión</button>
+  </section>
+</div>

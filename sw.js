@@ -1,10 +1,13 @@
-const CACHE = "academia-bans-v23";
+const CACHE = "academia-bans-v32";
 const ROOT = new URL("./", self.location.href);
 const FILES = [
+  "./pages/examen.html", "./js/examen.js", "./js/examen-horario.js",
+  "./css/academia.css", "./js/appearance.js", "./js/settings.js",
   "./", "./index.html", "./css/global.css", "./css/login.css", "./css/portal.css", "./css/tasks.css", "./css/economy.css", "./css/community.css",
   "./js/app.js", "./js/firebase-config.js", "./js/router.js", "./js/tasks.js", "./js/house.js", "./js/economy.js", "./js/community.js", "./js/discipline.js", "./js/students.js", "./js/reports.js", "./js/pwa.js",
   "./pages/home.html", "./pages/reglas.html", "./pages/lore.html", "./pages/ajustes.html", "./pages/casa.html", "./pages/calendario.html", "./pages/tareas.html", "./pages/tienda.html", "./pages/solicitudes.html", "./pages/alumnos.html", "./pages/reportes.html",
-  "./assets/images/banner-placeholder.svg", "./assets/images/coin.png", "./assets/images/members/default-member.svg",
+  "./assets/images/coin.png", "./assets/images/members/default-member.svg",
+  "./assets/images/escudos/concordia.png", "./assets/images/escudos/divitiae.png", "./assets/images/escudos/fatum.png", "./assets/images/escudos/virtus.png",
   "./assets/icons/icon-192.png", "./assets/icons/icon-512.png", "./assets/icons/icon-maskable-512.png", "./assets/icons/apple-touch-icon.png",
   "./pwa/manifest.webmanifest", "./pwa/offline.html", "./assets/images/logo.png"
 ].map(path => new URL(path, ROOT).href);
