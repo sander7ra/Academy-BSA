@@ -128,7 +128,7 @@ async function syncPublicProfile(profile) {
   });
 }
 
-async function showPortal(profile) {
+async function showPortal(profile, check = sessionCheck) {
   currentProfile = profile;
   const name = String(
     profile.nombre ||
@@ -190,17 +190,13 @@ async function showPortal(profile) {
   setMemberBanner(username, name);
 
   $("password").value = "";
-  $("login-message").textContent = "";
-
-  $("login-screen").hidden = true;
-  $("suspension-screen").hidden = true;
-  $("portal").hidden = false;
 
   try {
     await syncPublicProfile(profile);
   } catch (error) {
     console.error("No se pudo sincronizar el perfil público:", error);
   }
+  if (check !== sessionCheck) return;
 
   try {
     await initEconomySession();
@@ -210,23 +206,31 @@ async function showPortal(profile) {
       error
     );
   }
+  if (check !== sessionCheck) return;
 
   stopStateWatch?.();
   stopStateWatch = null;
   if (student) {
     const state = await ensureAcademicState(profile);
+    if (check !== sessionCheck) return;
     updateMemberBadges(state);
     if (activeWarningDates(state).length >= 3) {
       showSuspension(state);
       return;
     }
     stopStateWatch = watchOwnAcademicState(nextState => {
+      if (check !== sessionCheck) return;
       updateMemberBadges(nextState);
       if (activeWarningDates(nextState).length >= 3) showSuspension(nextState);
     });
   } else {
     updateMemberBadges(null);
   }
+
+  $("login-message").textContent = "";
+  $("login-screen").hidden = true;
+  $("suspension-screen").hidden = true;
+  $("portal").hidden = false;
 
   if (!routerStarted) {
     routerStarted = true;
@@ -370,7 +374,7 @@ onAuthStateChanged(auth, async account => {
       return;
     }
 
-    await showPortal(snapshot.data());
+    await showPortal(snapshot.data(), check);
   } catch (error) {
     console.error(
       "No se pudo cargar el perfil:",

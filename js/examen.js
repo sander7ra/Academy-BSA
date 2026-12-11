@@ -442,7 +442,7 @@ function initGradeForm(form, day, row, scores) {
         const walletRef = doc(db, "monederos", row.uid);
         const wallet = reward > 0 ? (await tx.get(walletRef)).data() : null;
         if (reward > 0 && (!Number.isInteger(wallet?.deuda) || !Number.isInteger(wallet?.saldo))) {
-          throw new Error("El alumno debe entrar a BSA para inicializar su monedero.");
+          throw new Error("El alumno debe entrar a SBA para inicializar su monedero.");
         }
         const paid = Math.min(reward, wallet?.deuda ?? 0);
         const grade = {

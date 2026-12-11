@@ -75,7 +75,8 @@ export async function renderRoute(force = false) {
     if (route === "examen") initExamPage(profile);
   } catch {
     if (request !== routeRequest) return;
-    content.innerHTML = '<div class="soon"><span>✦</span><h1>No se pudo abrir</h1><p>Revisa tu conexión y vuelve a intentarlo.</p></div>';
+    content.innerHTML = '<div class="soon"><span>✦</span><h1>No se pudo abrir</h1><p>Revisa tu conexión y vuelve a intentarlo.</p><button type="button" class="store-secondary">Reintentar</button></div>';
+    content.querySelector("button").addEventListener("click", () => renderRoute(true));
   } finally {
     if (request === routeRequest) {
       content.setAttribute("aria-busy", "false");

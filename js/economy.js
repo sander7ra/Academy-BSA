@@ -652,7 +652,7 @@ export async function initStorePage(message = "") {
         <img
           class="dialog-coin"
           src="${COIN_IMAGE}"
-          alt="Moneda de Academia BSA"
+          alt="Moneda de Academy SBA"
         >
 
         <h2>¿Cómo consigo monedas?</h2>

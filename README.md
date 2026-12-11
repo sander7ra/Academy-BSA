@@ -1,11 +1,17 @@
-# Academia BSA
+# Academy SBA
 
 Portal del team hecho con HTML, CSS, JavaScript, Firebase y PWA.
 
-## Academia BSA 1.5 — exámenes del viernes y acceso a Tareas
+## Cambio de nombre a Academy SBA
+
+Copia el contenido de esta carpeta sobre tu copia de trabajo y publica al mismo repositorio de GitHub Pages para conservar la URL de la app. No reemplaces la carpeta `.git` de tu repositorio. El ZIP no incluye el historial de Git.
+
+No necesitas migrar Firebase, volver a publicar reglas ni crear cuentas nuevas por este cambio. El identificador técnico `academy-bans` sigue apuntando al proyecto existente. La app conserva el tema y el tamaño elegidos. Si ves el nombre anterior, cierra todas las ventanas y pestañas de la app y vuelve a abrirla. El nombre o icono guardados por el sistema en la pantalla de inicio pueden tardar en actualizarse.
+
+## Academy SBA 1.5 — exámenes del viernes y acceso a Tareas
 
 1. Haz una copia de las reglas publicadas. En Firebase → Firestore Database → Reglas, publica el `firestore.rules` de este ZIP. Si tienes cambios propios, combina las secciones de Examen, Tareas y premio de examen en Monederos sin perderlos.
-2. Copia el proyecto al repositorio y publica en GitHub Pages. La PWA actualiza el caché a v32. Tareas sigue filtrando por casa y grado; el aviso anterior de v17 no era un indicador de versión.
+2. Copia el proyecto al repositorio y publica en GitHub Pages. Tareas sigue filtrando por casa y grado.
 3. Con una cuenta de profesor, entra a **Examen → Editor**, selecciona un viernes futuro y guarda el borrador o publícalo. Máximo 16 preguntas y hasta 10 opciones por pregunta. A partir de las 8:00 a. m. de ese viernes (CDMX), el editor queda bloqueado.
 4. El alumno entra desde **Calendario → Examen semanal**. Se acepta un envío por alumno y fecha, sin cronómetro, desde las 8:00 a. m. y antes de las 11:00 p. m. del viernes (CDMX).
 5. En **Examen → Respuestas**, cualquier profe elige la fecha y califica cada pregunta de 0 a 100. La nota final es el promedio de preguntas; no modifica el promedio de Tareas. El profe puede agregar retroalimentación y elegir un total de 0 a 1000 monedas. El premio se guarda una sola vez y paga la deuda antes de sumarse al saldo.
@@ -15,19 +21,18 @@ No crees colecciones a mano. Para conceder otra oportunidad mientras el horario 
 
 Mensaje para WhatsApp:
 
-> 📅 Horario semanal BSA · Todas las casas y grados
+> 📅 Horario semanal SBA · Todas las casas y grados
 > Lunes: entrega de actividad.
 > Miércoles: solo dudas.
 > Viernes: examen de 8:00 a. m. a 11:00 p. m. (hora de CDMX).
 > Entra a Calendario → Examen semanal. Solo hay una entrega por alumno.
 
-## Academia BSA 1.3 — nuevo diseño
+## Academy SBA 1.3 — nuevo diseño
 
 - **Ajustes** reúne la credencial, el tema Sistema/Claro/Oscuro, el tamaño de la interfaz (90–130 %), la instalación y el cierre de sesión. El tema y el tamaño se guardan en el navegador del dispositivo.
 - **Dirección** abre un borrador de WhatsApp para el contacto elegido. Los contactos se editan en `js/settings.js`; como el sitio es estático, los números son visibles en su código público.
 - **Inicio** tiene un banner nuevo con el logo y los cuatro palos. Las imágenes personalizadas de `assets/images/members/` siguen teniendo prioridad si existen.
 - En celular, **Más** reúne el resto de los enlaces. La navegación muestra **Casa** para alumnos y **Alumnos** para profes.
-- Para publicar, sube el contenido completo de esta carpeta a GitHub Pages. No necesitas volver a publicar reglas de Firestore. Si ya tienes la PWA y aún se ve el diseño anterior, cierra las ventanas de la app y vuelve a abrirla para activar el caché v27.
 
 ## Abrirlo en VS Code
 
@@ -40,7 +45,7 @@ No abras `index.html` con doble clic: la navegación interna y la PWA necesitan 
 ## Estructura
 
 ```text
-academia-bans/
+AcademySBA/
 ├── index.html                 Login y estructura principal
 ├── css/                       Diseño
 ├── js/                        Firebase, sesión, navegación y PWA
@@ -48,7 +53,7 @@ academia-bans/
 ├── assets/
 │   ├── icons/                 Iconos de la PWA
 │   └── images/
-│       ├── banner-placeholder.svg
+│       ├── logo.png           Escudo principal
 │       ├── coin.png           Moneda usada por la tienda
 │       └── members/           Fotos de los integrantes
 ├── pwa/                       Manifest y página sin conexión
@@ -58,11 +63,7 @@ academia-bans/
 
 ## Poner el banner
 
-Guarda tu banner en:
-
-`assets/images/banner.png`
-
-La página lo detectará automáticamente. Si no existe, mostrará un banner provisional. Se recomienda una imagen horizontal de aproximadamente 1400 × 300 px.
+Para un banner personalizado, guarda la imagen como `assets/images/members/usuario-banner.png`, con el usuario en minúsculas. Si no existe, Inicio muestra el banner general de Academy SBA. El banner general se edita en `index.html` y `css/academia.css`.
 
 ## Fotos de integrantes
 
@@ -78,7 +79,7 @@ Los nombres deben estar en minúsculas. Si falta una foto, aparecerá el icono g
 
 - `pages/home.html`: tablón general con publicaciones, respuestas y likes.
 - `pages/reglas.html`: reglas del team.
-- `pages/lore.html`: lore de Academia BSA.
+- `pages/lore.html`: lore de Academy SBA.
 - `pages/calendario.html`: horario y examen de los viernes.
 - `pages/tareas.html`: espacio preparado para el sistema de tareas.
 - `pages/casa.html`: información e integrantes de la casa asignada.
@@ -86,7 +87,7 @@ Los nombres deben estar en minúsculas. Si falta una foto, aparecerá el icono g
 - `pages/solicitudes.html`: solicitudes de la tienda, visible solo para Dirección.
 - `pages/alumnos.html`: expedientes y ranking de las casas asignadas al profesor.
 - `pages/reportes.html`: publicaciones reportadas por alumnos estrella.
-- `pages/ajustes.html`: actualmente muestra “Próximamente”.
+- `pages/ajustes.html`: credencial, apariencia, instalación, contacto y cierre de sesión.
 
 ## Publicar en GitHub Pages
 
@@ -109,7 +110,7 @@ Cloudinary recibe únicamente las entregas hechas mediante foto: cloud name `djb
 
 ## Actualizar la PWA
 
-Después de cambios importantes, aumenta la versión del caché en `sw.js` (por ejemplo, de `academia-bans-v6` a `academia-bans-v7`). Esto obliga a la app instalada a preparar la nueva versión.
+Después de cambios importantes, aumenta la versión del caché en `sw.js` (por ejemplo, de `v33` a `v34`). Esto obliga a la app instalada a preparar la nueva versión.
 
 ## Sistema de tareas
 

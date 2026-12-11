@@ -8,7 +8,7 @@ function refreshInstallButton() {
   if (button) button.hidden = installed();
   if (message) message.textContent = status || (installed() ? "La app ya está instalada." : "");
 }
-window.bsaInstall = { refresh: refreshInstallButton };
+window.sbaInstall = { refresh: refreshInstallButton };
 
 window.addEventListener("beforeinstallprompt", event => {
   event.preventDefault();
@@ -18,7 +18,7 @@ window.addEventListener("beforeinstallprompt", event => {
 
 window.addEventListener("appinstalled", () => {
   installPrompt = null;
-  status = "Academia BSA se instaló.";
+  status = "Academy SBA se instaló.";
   refreshInstallButton();
 });
 

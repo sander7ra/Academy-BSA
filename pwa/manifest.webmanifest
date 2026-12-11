@@ -1,8 +1,8 @@
 {
   "id": "../",
-  "name": "Academia BSA",
-  "short_name": "BSA",
-  "description": "Portal académico del team BSA",
+  "name": "Academy SBA",
+  "short_name": "SBA",
+  "description": "Portal académico del team SBA",
   "lang": "es",
   "start_url": "../",
   "scope": "../",

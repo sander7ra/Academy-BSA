@@ -24,7 +24,7 @@ export function initSettingsPage(profile) {
   for (const [name, phone] of staff) {
     const item = document.createElement("li");
     const link = document.createElement("a");
-    const message = `Hola, ${name}. Vengo de la app de BSA y necesito ayuda de Dirección con: `;
+    const message = `Hola, ${name}. Vengo de la app de SBA y necesito ayuda de Dirección con: `;
     link.href = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
@@ -34,7 +34,7 @@ export function initSettingsPage(profile) {
     $("settings-staff").append(item);
   }
 
-  const appearance = window.bsaAppearance;
+  const appearance = window.sbaAppearance;
   const { min, max, step } = appearance.limits;
   const theme = $("settings-theme");
   const smaller = $("settings-smaller");
@@ -49,6 +49,6 @@ export function initSettingsPage(profile) {
   smaller.addEventListener("click", () => render(appearance.update({ scale: appearance.get().scale - step })));
   larger.addEventListener("click", () => render(appearance.update({ scale: appearance.get().scale + step })));
   $("settings-reset").addEventListener("click", () => render(appearance.reset()));
-  window.bsaInstall?.refresh();
+  window.sbaInstall?.refresh();
   render();
 }
