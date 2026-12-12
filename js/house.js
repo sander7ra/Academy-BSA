@@ -9,29 +9,45 @@ const houses = {
     symbol: "♥",
     crest: "concordia.png",
     meaning: "Unión y lealtad",
-    motto: "Muchas almas, una sola fuerza.",
-    description: "Casa Concordia reúne a quienes encuentran poder en los vínculos, la empatía y la cooperación. Sus integrantes protegen aquello que aman y saben que ninguna magia es más fuerte que la creada en conjunto. Se dice que sus primeros miembros llegaron a la Academia desde lugares distintos, pero lograron convertir sus diferencias en una fuerza compartida. En Concordia, escuchar también es una forma de valentía: cada voz cuenta y cada promesa fortalece el hogar que construyen. Su escudo recuerda que la unión no significa ser iguales, sino elegir avanzar y cuidarse mutuamente."
+    motto: "«La fuerza nace de los vínculos que construimos.»",
+    paragraphs: [
+      "Al cruzar las puertas de Concordia, el murmullo de los salones de baile y el aroma de las rosas acompañan a quienes llegan. La luz se refleja en los espejos ornamentados y en las piezas de porcelana, mientras las cintas y los encajes decoran espacios que parecen guardar cartas de amor y recuerdos compartidos.",
+      "Su estética Rococó, romántica y vintage refleja la belleza de los vínculos y el cuidado que nace entre las personas. Los tonos rosa palo, rojo vino, marfil y dorado envuelven la casa en una sensación cálida y elegante.",
+      "Concordia es para quienes encuentran fuerza en la unión, valoran la cooperación y creen que nadie tiene que crecer en soledad. Aquí, cada persona puede descubrir que los lazos que construimos también nos ayudan a avanzar.",
+    ]
   },
   Divitiae: {
     symbol: "♦",
     crest: "divitiae.png",
     meaning: "Ambición y abundancia",
-    motto: "El ingenio transforma el deseo en grandeza.",
-    description: "Casa Divitiae pertenece a las mentes astutas, decididas y creativas. Sus integrantes buscan crecer, construir y convertir cada oportunidad en algo valioso para sí mismos y para la Academia. Su historia habla de estudiantes que aprendieron a reconocer tesoros donde otros solo veían obstáculos: una idea, una alianza o una posibilidad inesperada. Aquí la ambición no consiste únicamente en acumular, sino en imaginar lo que todavía puede llegar a existir. Quienes llevan este escudo confían en su ingenio, trabajan por sus metas y procuran que sus logros abran nuevos caminos."
+    motto: "«El deseo de alcanzar más nos impulsa hacia adelante.»",
+    paragraphs: [
+      "Tras las puertas de Divitiae, el mármol, el cristal y los detalles dorados convierten cada pasillo en una declaración de ambición. Las joyas y las piedras preciosas capturan la luz entre terciopelos oscuros y espejos elegantes; el negro, el verde esmeralda y los tonos champagne construyen una atmósfera lujosa y exclusiva.",
+      "Inspirada en el Art Déco y el lujo sombrío, su estética expresa el deseo de alcanzar aquello que consideramos valioso. Para Divitiae, la abundancia no se limita al dinero: también puede ser conocimiento, prestigio, poder o la posibilidad de llegar más lejos.",
+      "Divitiae es para quienes persiguen sus metas con ingenio y determinación, y no temen aspirar a algo grande. Sus miembros saben que desear más puede ser el primer impulso para transformar su futuro.",
+    ]
   },
   Fatum: {
     symbol: "♣",
     crest: "fatum.png",
     meaning: "Destino y fortuna",
-    motto: "El azar favorece a quien sabe leer sus señales.",
-    description: "Casa Fatum acoge a quienes confían en su intuición y reconocen los caminos invisibles del destino. Son adaptables, curiosos y capaces de encontrar posibilidades donde otros solo ven casualidad. Sus antiguas leyendas cuentan que la fortuna rara vez anuncia su llegada; deja señales pequeñas para quien sabe observar. Por eso, sus integrantes exploran, preguntan y no temen cambiar de rumbo cuando aparece una oportunidad. El trébol de su escudo representa los caminos que se cruzan y la esperanza de que incluso lo inesperado pueda convertirse en un comienzo."
+    motto: "«El destino puede estar escrito, pero siempre podemos intentar algo nuevo.»",
+    paragraphs: [
+      "Entre los rincones de Fatum, las plantas trepan por los estantes y las flores secas descansan junto a frascos, velas y grimorios. Sobre las mesas aparecen cartas de tarot y mapas de constelaciones; los cristales capturan destellos entre el verde bosque, el borgoña, el negro y el dorado envejecido.",
+      "Su estética Green Witch, Whimsigoth y Dark Academia combina naturaleza, magia y conocimiento oculto. Cada objeto parece conservar una pregunta: qué está escrito, qué depende del azar y qué secretos esperan ser descubiertos.",
+      "Fatum es para quienes sienten curiosidad por lo que existe más allá de lo evidente. Para quienes exploran lo desconocido, buscan respuestas y se atreven a cambiar el rumbo, incluso cuando el destino parece decidido.",
+    ]
   },
   Virtus: {
     symbol: "♠",
     crest: "virtus.png",
     meaning: "Valor y determinación",
-    motto: "Avanzar, incluso cuando el miedo acompaña.",
-    description: "Casa Virtus representa el coraje, la disciplina y la voluntad de actuar. Sus integrantes enfrentan los desafíos de frente y utilizan su fortaleza para defender sus ideales y a quienes los rodean. La tradición de la casa enseña que ser valiente no significa no sentir miedo, sino decidir qué merece ser protegido aun cuando el camino sea difícil. Sus miembros entrenan la paciencia junto con la determinación, porque la fuerza verdadera también sabe cuándo detenerse y pedir ayuda. La pica de su escudo simboliza el compromiso de mantenerse firmes sin olvidar la compasión."
+    motto: "«El valor no se hereda: se demuestra",
+    paragraphs: [
+      "En los salones de Virtus, el sonido de las espadas de práctica acompaña las promesas hechas frente a antiguos escudos. Sus muros de piedra, sus vitrales y sus estandartes recuerdan las historias de quienes se atrevieron a demostrar su valor.",
+      "Inspirada en la caballería aristocrática y en la arquitectura gótica y victoriana, Virtus viste sus espacios de negro, azul marino, plata y rojo oscuro. Las capas, las insignias y los uniformes estructurados evocan disciplina, honor y una fortaleza que se demuestra con acciones.",
+      "Virtus es para quienes afrontan los desafíos con determinación; para quienes defienden lo que consideran justo y entienden que ser fuerte no significa no caer, sino levantarse y continuar. Aquí, el valor no se recibe como un título: se construye con cada decisión.",
+    ]
   }
 };
 
@@ -104,11 +120,19 @@ export async function initHousePage() {
   root.innerHTML = `
     <article class="house-lore-card">
       <img class="house-crest" src="./assets/images/escudos/${house.crest}" alt="Escudo de la Casa ${houseName}">
-      <div class="house-lore-copy"><p class="kicker">Lema de la casa</p><h2>${house.motto}</h2><p>${house.description}</p></div>
+      <div class="house-lore-copy"><p class="kicker">Lema de la casa</p><h2></h2></div>
     </article>
     <section class="ranking-panel"><p class="kicker">Popularidad</p><h2>Ranking de la casa</h2><div class="ranking-list" id="house-ranking-list"></div></section>
     <div class="house-members-heading"><div><p class="kicker">Compañeros</p><h2>Integrantes de la casa</h2></div><span id="house-members-count">Buscando…</span></div>
     <div class="house-members-grid" id="house-members-grid"></div>`;
+
+  const lore = root.querySelector(".house-lore-copy");
+  lore.querySelector("h2").textContent = house.motto;
+  for (const text of house.paragraphs) {
+    const paragraph = document.createElement("p");
+    paragraph.textContent = text;
+    lore.append(paragraph);
+  }
 
   const grid = document.getElementById("house-members-grid");
   const count = document.getElementById("house-members-count");
