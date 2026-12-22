@@ -28,12 +28,12 @@
 .submission img{width:88px;height:88px;object-fit:cover;border-radius:10px;background:#eadede}
 .submission h4{margin:0;font:600 1.2rem 'Cormorant Garamond',serif}
 .submission p{margin:.15rem 0;font-size:.86rem;color:#6e6061}
-.grade-form{display:grid;grid-template-columns:100px 1fr auto;gap:8px;margin-top:9px;align-items:end}
+.grade-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.25rem),1fr));gap:8px;margin-top:9px;align-items:end}
 .grade-form textarea{min-height:42px;height:42px}
 .delivery-box{margin-top:16px;border-top:1px solid #ddcccc;padding-top:16px}
 .delivery-preview{display:grid;grid-template-columns:100px 1fr;gap:14px;align-items:center}
 .delivery-preview img{width:100px;height:100px;object-fit:cover;border-radius:12px}
-.delivery-methods{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:0;padding:0;margin:0 0 14px}
+.delivery-methods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border:0;padding:0;margin:0 0 14px}
 .delivery-methods legend{grid-column:1/-1;font-weight:700;margin-bottom:5px}
 .method-option{border:1px solid #d0b9bb;border-radius:12px;padding:12px;background:#fff;cursor:pointer}
 .method-option:has(input:checked){border-color:#b5222c;background:#f7e4e5;color:#86151d}
@@ -58,3 +58,29 @@
   .delivery-preview{grid-template-columns:75px 1fr}
   .delivery-preview img,.delivery-preview .whatsapp-evidence{width:75px;height:75px}
 }
+
+.task-answer-label { display: grid; gap: .45rem; font-weight: 700 }
+.task-answer-label textarea, .grade-form select {
+  width: 100%;
+  min-width: 0;
+  padding: .65rem .8rem;
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+}
+.task-answer-label textarea { resize: vertical }
+.task-written { grid-template-columns: minmax(0, 1fr) }
+.task-card .task-text-response {
+  padding: .75rem;
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.grade-form :is(.task-grade-comment, .task-reward-summary, .form-status) { grid-column: 1 / -1 }
+.grade-form button { justify-self: start }
+.task-reward-summary { color: var(--muted); font-size: .85rem }
+.delivery-box [hidden] { display: none !important }

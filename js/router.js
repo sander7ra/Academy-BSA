@@ -6,8 +6,9 @@ import { initStudentsPage } from "./students.js";
 import { initReportsPage } from "./reports.js";
 import { initSettingsPage } from "./settings.js";
 import { initExamPage } from "./examen.js";
+import { initEventsPage } from "./eventos.js";
 
-const routes = new Set(["home", "reglas", "lore", "ajustes", "casa", "calendario", "tareas", "tienda", "solicitudes", "alumnos", "reportes", "examen"]);
+const routes = new Set(["home", "reglas", "lore", "ajustes", "casa", "calendario", "tareas", "tienda", "solicitudes", "alumnos", "reportes", "examen", "eventos"]);
 let currentRoute = "";
 let profile = null;
 let routeRequest = 0;
@@ -73,6 +74,7 @@ export async function renderRoute(force = false) {
     if (route === "reportes") await initReportsPage();
     if (route === "ajustes") initSettingsPage(profile);
     if (route === "examen") initExamPage(profile);
+    if (route === "eventos") await initEventsPage(profile);
   } catch {
     if (request !== routeRequest) return;
     content.innerHTML = '<div class="soon"><span>✦</span><h1>No se pudo abrir</h1><p>Revisa tu conexión y vuelve a intentarlo.</p><button type="button" class="store-secondary">Reintentar</button></div>';

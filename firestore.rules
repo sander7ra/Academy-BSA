@@ -2,6 +2,344 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function eventPath(id) {
+      return /databases/$(database)/documents/eventos/$(id);
+    }
+
+    function eventApplicationPath(id, uid) {
+      return /databases/$(database)/documents/eventos/$(id)/postulaciones/$(uid);
+    }
+
+    function eventWalletPath(uid) {
+      return /databases/$(database)/documents/monederos/$(uid);
+    }
+
+    function eventHouse(profile) {
+      let house = profile.get('casa', '');
+      return house in ['Casa Concordia', 'Casa Divitiae', 'Casa Fatum', 'Casa Virtus']
+        ? house.split(' ')[1] : house;
+    }
+
+    function eventHouses() {
+      return ['Concordia', 'Divitiae', 'Fatum', 'Virtus'];
+    }
+
+    function legacyEventRegistrationEnd(event) {
+      let local = event.creadoEn - duration.value(6, 'h');
+      let midnight = timestamp.date(local.year(), local.month(), local.day());
+      // El 1/1/1970 fue jueves. Cero representa el lunes.
+      let weekday = ((midnight - timestamp.value(0)).seconds() / 86400 + 3) % 7;
+      let days = weekday <= 1 || weekday == 6 ? 3 : (weekday == 5 ? 4 : 5);
+      return midnight + duration.value(days * 24 + 30, 'h');
+    }
+
+    function eventRegistrationEnd(event) {
+      return 'cierraInscripcionEn' in event && event.cierraInscripcionEn != null
+        ? event.cierraInscripcionEn : legacyEventRegistrationEnd(event);
+    }
+
+    function eventRegistrationScope(event) {
+      return event.inscripcion.get('alcance', event.votacion.modo == 'casas' ? 'casas' : 'general');
+    }
+
+    function eventDeadlineValid(event, previous) {
+      let end = event.get('cierraInscripcionEn', null);
+      return end == previous || (event.inscripcion.activa ? (end is timestamp && end > request.time) : end == null);
+    }
+
+    function eventOptionsValid(options) {
+      return options is list && options.size() >= 2 && options.size() <= 15
+        && options.toSet().size() == options.size()
+        && options.join('').size() <= 1800
+        && options.join('|').matches('^[^|]{1,120}(\\|[^|]{1,120}){1,14}$');
+    }
+
+    function eventText(value, max) {
+      return value is string && value.size() > 0 && value.size() <= max;
+    }
+
+    function eventActive(event) {
+      return event.get('borradoEn', null) == null;
+    }
+
+    function eventAudience(eventVote) {
+      return eventVote.get('audiencia', {'modo': 'todos', 'usuarios': []});
+    }
+
+    function eventAudienceValid(eventVote) {
+      let audience = eventAudience(eventVote);
+      return audience is map && audience.keys().hasOnly(['modo', 'usuarios'])
+        && audience.modo in ['todos', 'excepto', 'solo']
+        && audience.usuarios is list && audience.usuarios.size() <= 200
+        && audience.usuarios.toSet().size() == audience.usuarios.size()
+        && (audience.modo == 'todos' ? audience.usuarios == [] : audience.usuarios.size() > 0)
+        && (eventVote.modo != 'ninguna' || audience.modo == 'todos');
+    }
+
+    function eventAudienceAllows(eventVote, uid) {
+      let audience = eventAudience(eventVote);
+      return audience.modo == 'todos'
+        || ((uid in audience.usuarios) == (audience.modo == 'solo'));
+    }
+
+    function teacherCanReadEventVotes(id) {
+      return isTeacher() && get(eventPath(id)).data.get('votosVisibles', false) == true;
+    }
+
+    function eventContentValid(data) {
+      let reg = data.inscripcion;
+      let vote = data.votacion;
+      return eventText(data.titulo, 100) && eventText(data.descripcion, 4000)
+        && data.autorNombre is string && data.autorNombre.size() <= 120
+        && data.enlace is map && data.enlace.keys().hasOnly(['url', 'texto'])
+        && data.enlace.url is string && data.enlace.url.size() <= 600
+        && (data.enlace.url == '' || data.enlace.url.matches('^https://[^\\s]+$'))
+        && data.enlace.texto is string && data.enlace.texto.size() <= 60
+        && (data.enlace.url == '' || data.enlace.texto.size() > 0)
+        && reg is map && reg.keys().hasOnly(['activa', 'costo', 'cupo', 'revision', 'poster', 'alcance'])
+        && eventRegistrationScope(data) in ['general', 'casas']
+        && (eventRegistrationScope(data) != 'casas' || (reg.activa && reg.revision))
+        && reg.activa is bool && reg.revision is bool && reg.poster is bool
+        && reg.costo is int && reg.costo >= 0 && reg.costo <= 1000000
+        && reg.cupo is int && reg.cupo >= 0 && reg.cupo <= 500
+        && (!reg.poster || reg.revision)
+        && (!reg.revision || reg.activa)
+        && (reg.activa || (reg.costo == 0 && reg.cupo == 0 && !reg.poster))
+        && vote is map && vote.keys().hasOnly(['modo', 'pregunta', 'opciones', 'audiencia'])
+        && eventAudienceValid(vote)
+        && vote.modo in ['ninguna', 'general', 'casas', 'candidatos']
+        && (vote.modo == 'ninguna' ? vote.pregunta == '' : eventText(vote.pregunta, 160))
+        && (vote.modo == 'general' ? eventOptionsValid(vote.opciones) : vote.opciones == [])
+        && (vote.modo != 'casas' || eventRegistrationScope(data) == 'casas')
+        && (vote.modo != 'candidatos' || (eventRegistrationScope(data) == 'general' && reg.activa && reg.revision));
+    }
+
+    function eventRegistrationOpen(event) {
+      return eventActive(event) && event.inscripcion.activa && event.fase == 'preparacion'
+        && request.time < eventRegistrationEnd(event);
+    }
+
+    function eventWalletDelta(id, uid, cost, type) {
+      let path = eventWalletPath(uid);
+      let before = get(path).data;
+      let after = getAfter(path).data;
+      return after.saldo == before.saldo + cost
+        && after.ultimaOperacion == id && after.tipoOperacion == type
+        && after.actualizadaEn == request.time;
+    }
+
+    function eventWalletCharge(id, uid) {
+      let path = eventApplicationPath(id, uid);
+      let application = getAfter(path).data;
+      return request.auth.uid == uid && isStudent() && !exists(path)
+        && application.creadaEn == request.time && application.costo > 0
+        && request.resource.data.saldo == resource.data.saldo - application.costo;
+    }
+
+    function eventWalletRefund(id, uid) {
+      let path = eventApplicationPath(id, uid);
+      let before = get(path).data;
+      let after = getAfter(path).data;
+      return isTeacher() && before.estado == 'pendiente' && before.costo > 0
+        && after.estado == 'rechazada' && after.atendidaEn == request.time
+        && request.resource.data.saldo == resource.data.saldo + before.costo;
+    }
+
+    function eventBucket(event, house) {
+      return eventRegistrationScope(event) == 'casas' ? house : 'general';
+    }
+
+    function eventAddSeat(before, after, application, uid) {
+      let key = eventBucket(before, application.casa);
+      let list = before.aceptados[key];
+      let name = key != 'general' || before.votacion.modo == 'candidatos'
+        ? {'uid': uid, 'nombre': application.nombre} : true;
+      return after.aceptados.diff(before.aceptados).affectedKeys().hasOnly([key])
+        && after.aceptados[key] == list.concat([name]);
+    }
+
+    function eventSignupChange(id, uid, before, after) {
+      let path = eventApplicationPath(id, uid);
+      let application = getAfter(path).data;
+      return request.auth.uid == uid && isStudent() && eventRegistrationOpen(before)
+        && !exists(path) && application.creadaEn == request.time
+        && after.total == before.total + 1
+        && (before.inscripcion.revision
+          ? (after.pendientes == before.pendientes + 1 && after.aceptados == before.aceptados)
+          : (after.pendientes == before.pendientes && eventAddSeat(before, after, application, uid)));
+    }
+
+    function eventReviewChange(id, uid, before, after) {
+      let path = eventApplicationPath(id, uid);
+      let application = getAfter(path).data;
+      return isTeacher() && eventActive(before) && before.fase == 'preparacion'
+        && get(path).data.estado == 'pendiente' && application.atendidaEn == request.time
+        && after.total == before.total && after.pendientes == before.pendientes - 1
+        && (application.estado == 'aceptada' ? eventAddSeat(before, after, application, uid)
+          : (application.estado == 'rechazada' && after.aceptados == before.aceptados));
+    }
+
+    function eventVotePath(id, ballot, uid) {
+      return /databases/$(database)/documents/eventos/$(id)/boletas/$(ballot)/votos/$(uid);
+    }
+
+    function eventCountPath(id, ballot, option) {
+      return /databases/$(database)/documents/eventos/$(id)/boletas/$(ballot)/conteos/$(option);
+    }
+
+    function eventBallotValid(event, ballot) {
+      return (event.votacion.modo in ['general', 'candidatos'] && ballot == 'general')
+        || (event.votacion.modo == 'casas' && ballot in eventHouses());
+    }
+
+    function eventVoteOpen(event) {
+      return eventActive(event) && event.fase == 'programada' && request.time >= event.votaDesde && request.time < event.votaHasta;
+    }
+
+    function eventCanVote(id, event, ballot, uid) {
+      let path = eventApplicationPath(id, uid);
+      return event.votacion.modo != 'casas' || !exists(path)
+        || get(path).data.estado != 'aceptada' || get(path).data.casa != ballot;
+    }
+
+    match /eventos/{eventId} {
+      allow list: if isStudent() || isTeacher() || isAdmin();
+      allow get: if isTeacher() || isAdmin() || (isStudent() && eventActive(resource.data));
+
+      allow create: if isTeacher()
+        && request.resource.data.keys().hasOnly(['titulo', 'descripcion', 'enlace', 'inscripcion',
+          'votacion', 'fase', 'votaDesde', 'votaHasta', 'autorId', 'autorNombre',
+          'creadoEn', 'actualizadoEn', 'total', 'pendientes', 'aceptados', 'movimiento', 'cierraInscripcionEn'])
+        && eventContentValid(request.resource.data)
+        && eventDeadlineValid(request.resource.data, null)
+        && request.resource.data.autorId == request.auth.uid
+        && request.resource.data.autorNombre == myProfile().get('nombre', myProfile().usuario)
+        && request.resource.data.creadoEn == request.time && request.resource.data.actualizadoEn == request.time
+        && request.resource.data.fase == 'preparacion' && request.resource.data.votaDesde == null
+        && request.resource.data.votaHasta == null && request.resource.data.movimiento == ''
+        && request.resource.data.total == 0 && request.resource.data.pendientes == 0
+        && request.resource.data.aceptados == {'general': [], 'Concordia': [], 'Divitiae': [], 'Fatum': [], 'Virtus': []};
+
+      allow update: if isTeacher() && eventActive(resource.data)
+        && request.resource.data.actualizadoEn == request.time
+        && eventContentValid(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'titulo', 'descripcion', 'enlace', 'inscripcion', 'votacion', 'actualizadoEn', 'cierraInscripcionEn'
+        ])
+        && eventDeadlineValid(request.resource.data, resource.data.get('cierraInscripcionEn', null))
+        && (resource.data.fase == 'preparacion' || request.resource.data.get('cierraInscripcionEn', null)
+          == resource.data.get('cierraInscripcionEn', null))
+        && ((resource.data.fase == 'preparacion' && resource.data.total == 0)
+          || (request.resource.data.inscripcion == resource.data.inscripcion
+            && (request.resource.data.votacion == resource.data.votacion
+              || (resource.data.fase == 'preparacion'
+                && request.resource.data.votacion.modo == resource.data.votacion.modo))));
+
+      allow update: if isTeacher() && eventActive(resource.data) && resource.data.fase == 'preparacion'
+        && resource.data.votacion.modo != 'ninguna' && resource.data.pendientes == 0
+        && (resource.data.votacion.modo != 'casas' || resource.data.aceptados.values().removeAll([[]]).size() > 0)
+        && (resource.data.votacion.modo != 'candidatos' || resource.data.aceptados.general.size() > 0)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fase', 'votaDesde', 'votaHasta', 'votosVisibles', 'actualizadoEn'])
+        && request.resource.data.votosVisibles == true
+        && request.resource.data.actualizadoEn == request.time
+        && request.resource.data.fase == 'programada'
+        && request.resource.data.votaDesde is timestamp && request.resource.data.votaHasta is timestamp
+        && request.resource.data.votaHasta > request.time
+        && request.resource.data.votaHasta > request.resource.data.votaDesde
+        && (!resource.data.inscripcion.activa || (request.time >= eventRegistrationEnd(resource.data)
+          && request.resource.data.votaDesde >= eventRegistrationEnd(resource.data)));
+
+      allow update: if request.resource.data.actualizadoEn == request.time
+        && request.resource.data.movimiento is string
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['total', 'pendientes', 'aceptados', 'movimiento', 'actualizadoEn'])
+        && (eventSignupChange(eventId, request.resource.data.movimiento, resource.data, request.resource.data)
+          || eventReviewChange(eventId, request.resource.data.movimiento, resource.data, request.resource.data));
+
+      allow update: if isTeacher() && eventActive(resource.data) && resource.data.pendientes == 0
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['borradoEn', 'borradoPor', 'actualizadoEn'])
+        && request.resource.data.borradoEn == request.time
+        && request.resource.data.borradoPor == request.auth.uid
+        && request.resource.data.actualizadoEn == request.time;
+
+      match /postulaciones/{uid} {
+        allow get: if isTeacher() || (isStudent() && request.auth.uid == uid);
+        allow list: if isTeacher();
+
+        allow create: if isStudent() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['nombre', 'casa', 'estado', 'costo', 'poster',
+            'creadaEn', 'atendidaEn', 'profesorId'])
+          && request.resource.data.creadaEn == request.time
+          && request.resource.data.atendidaEn == null && request.resource.data.profesorId == ''
+          && request.resource.data.casa == eventHouse(myProfile())
+          && request.resource.data.nombre == myProfile().get('nombre', myProfile().usuario)
+          && request.resource.data.poster is bool
+          && eventApplicationNew(eventId, uid, request.resource.data);
+
+        allow update: if isTeacher() && resource.data.estado == 'pendiente'
+          && request.resource.data.estado in ['aceptada', 'rechazada']
+          && request.resource.data.atendidaEn == request.time
+          && request.resource.data.profesorId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'atendidaEn', 'profesorId'])
+          && eventApplicationReviewed(eventId, uid, request.resource.data);
+      }
+
+      match /boletas/{ballot}/votos/{uid} {
+        allow get: if (isStudent() && request.auth.uid == uid) || teacherCanReadEventVotes(eventId);
+        allow list: if teacherCanReadEventVotes(eventId);
+        allow create: if isStudent() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['opcion', 'avisoDocente'])
+          && validEventVote(eventId, ballot, uid, request.resource.data);
+      }
+
+      match /boletas/{ballot}/conteos/{option} {
+        allow read: if (isStudent() || isTeacher() || isAdmin())
+          && get(eventPath(eventId)).data.fase == 'programada'
+          && request.time >= get(eventPath(eventId)).data.votaHasta;
+
+        allow create, update: if isStudent()
+          && option.matches('^(0|[1-9][0-9]{0,8})$')
+          && request.resource.data.keys().hasOnly(['votos'])
+          && request.resource.data.votos is int
+          && request.resource.data.votos == (resource == null ? 1 : resource.data.votos + 1)
+          && !exists(eventVotePath(eventId, ballot, request.auth.uid))
+          && getAfter(eventVotePath(eventId, ballot, request.auth.uid)).data.opcion == option;
+      }
+    }
+
+    function eventApplicationNew(id, uid, application) {
+      let before = get(eventPath(id)).data;
+      let after = getAfter(eventPath(id)).data;
+      return eventRegistrationOpen(before)
+        && (eventRegistrationScope(before) != 'casas' || application.casa in eventHouses())
+        && (before.inscripcion.poster ? application.poster : !application.poster)
+        && application.estado == (before.inscripcion.revision ? 'pendiente' : 'aceptada')
+        && application.costo == before.inscripcion.costo
+        && after.total == before.total + 1 && after.movimiento == uid
+        && (application.costo == 0 || eventWalletDelta(id, uid, -application.costo, 'inscripcion_evento'));
+    }
+
+    function eventApplicationReviewed(id, uid, application) {
+      let before = get(eventPath(id)).data;
+      let after = getAfter(eventPath(id)).data;
+      return eventActive(before) && before.fase == 'preparacion'
+        && after.pendientes == before.pendientes - 1 && after.movimiento == uid
+        && (application.estado == 'aceptada' || application.costo == 0
+          || eventWalletDelta(id, uid, application.costo, 'reembolso_evento'));
+    }
+
+    function validEventVote(id, ballot, uid, data) {
+      let event = get(eventPath(id)).data;
+      let option = data.opcion;
+      let path = eventCountPath(id, ballot, option);
+      return eventVoteOpen(event) && eventBallotValid(event, ballot)
+        && data.get('avisoDocente', false) == event.get('votosVisibles', false)
+        && eventAudienceAllows(event.votacion, uid)
+        && option is string && option.matches('^(0|[1-9][0-9]{0,8})$')
+        && int(option) < (event.votacion.modo == 'general' ? event.votacion.opciones.size() : event.aceptados[ballot].size())
+        && eventCanVote(id, event, ballot, uid)
+        && getAfter(path).data.votos == (exists(path) ? get(path).data.votos + 1 : 1);
+    }
+
     function loggedIn() {
       return request.auth != null;
     }
@@ -240,8 +578,29 @@ service cloud.firestore {
     }
 
     function rewardFor(grade, late) {
-      return (grade == 100 ? 25 : grade >= 90 ? 20 : grade >= 80 ? 15 : grade >= 70 ? 10 : 5)
+      return grade == 0 ? 0 : (grade == 100 ? 25 : grade >= 90 ? 20 : grade >= 80 ? 15 : grade >= 70 ? 10 : 5)
         + (late ? 0 : 5);
+    }
+
+    function validTaskReward(data, late) {
+      let mode = data.get('modoMonedas', 'calificacion');
+      let bonus = data.get('monedasBonus', 0);
+      return data.monedasOtorgadas is int && data.monedasOtorgadas >= 0 && data.monedasOtorgadas <= 1000
+        && bonus is int && bonus >= 0
+        && (mode == 'calificacion'
+          ? data.monedasOtorgadas == rewardFor(data.calificacion, late) + bonus
+          : mode == 'personalizado' && bonus == 0);
+    }
+
+    function taskGradeWalletMatches(uid, deliveryId, grade) {
+      let path = /databases/$(database)/documents/monederos/$(uid);
+      let before = get(path).data;
+      let after = getAfter(path).data;
+      return grade.monedasADueda == debtPart(grade.monedasOtorgadas, before.deuda)
+        && after.saldo == before.saldo + grade.monedasAlMonedero
+        && after.deuda == before.deuda - grade.monedasADueda
+        && after.ultimaOperacion == deliveryId && after.tipoOperacion == 'calificacion'
+        && after.actualizadaEn == request.time;
     }
 
     function debtPart(reward, debt) {
@@ -419,22 +778,22 @@ service cloud.firestore {
       }
 
       function gradeReward() {
-        let reward = deliveryAfter().monedasOtorgadas;
+        let delivery = deliveryAfter();
+        let reward = delivery.monedasOtorgadas;
         let toDebt = debtPart(reward, resource.data.deuda);
         return isTeacher()
-          && request.resource.data.tipoOperacion == "calificacion"
-          && existsAfter(/databases/$(database)/documents/entregas/$(request.resource.data.ultimaOperacion))
-          && deliveryBefore().estado == "pendiente"
-          && deliveryAfter().estado == "calificada"
-          && deliveryAfter().alumnoId == uid
-          && deliveryAfter().profesorId == request.auth.uid
-          && deliveryAfter().monedasOtorgadas == rewardFor(deliveryAfter().calificacion, deliveryAfter().entregadaTarde)
-          && deliveryAfter().monedasADueda == toDebt
-          && deliveryAfter().monedasAlMonedero == reward - toDebt
-          && request.resource.data.saldo == resource.data.saldo + deliveryAfter().monedasAlMonedero
-          && request.resource.data.deuda == resource.data.deuda - deliveryAfter().monedasADueda
+          && deliveryBefore().estado == 'pendiente'
+          && delivery.estado == 'calificada'
+          && delivery.calificadaEn == request.time
+          && delivery.alumnoId == uid
+          && delivery.profesorId == request.auth.uid
+          && reward > 0 && validTaskReward(delivery, delivery.entregadaTarde)
+          && delivery.monedasADueda == toDebt
+          && delivery.monedasAlMonedero == reward - toDebt
+          && request.resource.data.saldo == resource.data.saldo + delivery.monedasAlMonedero
+          && request.resource.data.deuda == resource.data.deuda - delivery.monedasADueda
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            "saldo", "deuda", "ultimaOperacion", "tipoOperacion", "actualizadaEn"
+            'saldo', 'deuda', 'ultimaOperacion', 'tipoOperacion', 'actualizadaEn'
           ]);
       }
 
@@ -551,11 +910,17 @@ service cloud.firestore {
       allow update: if loggedIn() && (
         walletMigration()
         || (commonWalletUpdate() && (request.resource.data.tipoOperacion == 'premio_examen'
-          ? examReward() : (
+          ? examReward() : (request.resource.data.tipoOperacion == 'calificacion' ? gradeReward()
+          : (request.resource.data.tipoOperacion in ['inscripcion_evento', 'reembolso_evento']
+          ? (request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'saldo', 'actualizadaEn', 'tipoOperacion', 'ultimaOperacion'
+            ]) && (request.resource.data.tipoOperacion == 'inscripcion_evento'
+              ? eventWalletCharge(request.resource.data.ultimaOperacion, uid)
+              : eventWalletRefund(request.resource.data.ultimaOperacion, uid))) : (
           transferOut() || transferIn() || characterPurchase() || testPurchase() || profileImagePurchase()
-          || gradeReward() || characterRefund() || testRefund() || profileImageRefund()
+          || characterRefund() || testRefund() || profileImageRefund()
           || warningDebt() || debtPayment()
-        )))
+        )))))
       );
 
       allow delete: if false;
@@ -725,55 +1090,59 @@ service cloud.firestore {
       );
 
       allow create: if isStudent()
+        && request.resource.data.keys().hasOnly([
+          'tareaId', 'tareaTitulo', 'profesorId', 'alumnoId', 'alumnoNombre', 'metodo',
+          'fotoUrl', 'publicId', 'respuesta', 'fechaEntrega', 'entregadaTarde', 'estado',
+          'calificacion', 'comentario'
+        ])
         && deliveryId == request.resource.data.tareaId + "_" + request.auth.uid
         && request.resource.data.alumnoId == request.auth.uid
         && request.resource.data.profesorId == taskData(request.resource.data.tareaId).profesorId
         && taskData(request.resource.data.tareaId).estado == "activa"
         && targetsMyHouse(taskData(request.resource.data.tareaId).casasDestino)
         && targetsMyGrade(taskData(request.resource.data.tareaId).grado)
-        && request.resource.data.metodo in ["foto", "whatsapp"]
         && request.resource.data.fotoUrl is string
         && request.resource.data.publicId is string
         && (
-          (request.resource.data.metodo == "foto"
+          (request.resource.data.metodo == 'foto'
+            && !('respuesta' in request.resource.data)
             && request.resource.data.fotoUrl.size() > 0
             && request.resource.data.publicId.size() > 0)
           ||
-          (request.resource.data.metodo == "whatsapp"
-            && request.resource.data.fotoUrl == ""
-            && request.resource.data.publicId == "")
+          (request.resource.data.fotoUrl == '' && request.resource.data.publicId == ''
+            && (request.resource.data.metodo == 'whatsapp'
+              ? !('respuesta' in request.resource.data)
+              : (request.resource.data.metodo == 'texto'
+                && request.resource.data.respuesta is string
+                && request.resource.data.respuesta.size() <= 4000
+                && request.resource.data.respuesta.matches('(?s).*\\S.*'))))
         )
-        && request.resource.data.fechaEntrega is timestamp
+        && request.resource.data.fechaEntrega == request.time
         && request.resource.data.entregadaTarde is bool
         && request.resource.data.estado == "pendiente"
         && request.resource.data.calificacion == null
         && request.resource.data.comentario == "";
 
       allow update: if isTeacher()
+        && resource.data.estado == 'pendiente'
         && resource.data.profesorId == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           "calificacion", "comentario", "estado", "calificadaEn", "monedasOtorgadas",
-          "monedasADueda", "monedasAlMonedero"
+          "monedasADueda", "monedasAlMonedero", "modoMonedas", "monedasBonus"
         ])
         && request.resource.data.calificacion is int
-        && request.resource.data.calificacion >= 1
+        && request.resource.data.calificacion >= 0
         && request.resource.data.calificacion <= 100
         && request.resource.data.comentario is string
         && request.resource.data.comentario.size() <= 500
         && request.resource.data.estado == "calificada"
         && request.resource.data.calificadaEn == request.time
-        && request.resource.data.monedasOtorgadas
-          == rewardFor(request.resource.data.calificacion, resource.data.entregadaTarde)
-        && request.resource.data.monedasADueda
-          == debtPart(request.resource.data.monedasOtorgadas, get(/databases/$(database)/documents/monederos/$(resource.data.alumnoId)).data.deuda)
-        && request.resource.data.monedasAlMonedero
-          == request.resource.data.monedasOtorgadas - request.resource.data.monedasADueda
-        && getAfter(/databases/$(database)/documents/monederos/$(resource.data.alumnoId)).data.saldo
-          == get(/databases/$(database)/documents/monederos/$(resource.data.alumnoId)).data.saldo + request.resource.data.monedasAlMonedero
-        && getAfter(/databases/$(database)/documents/monederos/$(resource.data.alumnoId)).data.deuda
-          == get(/databases/$(database)/documents/monederos/$(resource.data.alumnoId)).data.deuda - request.resource.data.monedasADueda
-        && getAfter(/databases/$(database)/documents/monederos/$(resource.data.alumnoId)).data.ultimaOperacion == deliveryId
-        && getAfter(/databases/$(database)/documents/monederos/$(resource.data.alumnoId)).data.tipoOperacion == "calificacion";
+        && validTaskReward(request.resource.data, resource.data.entregadaTarde)
+        && request.resource.data.monedasADueda is int && request.resource.data.monedasADueda >= 0
+        && request.resource.data.monedasAlMonedero == request.resource.data.monedasOtorgadas - request.resource.data.monedasADueda
+        && (request.resource.data.monedasOtorgadas == 0
+          ? request.resource.data.monedasADueda == 0
+          : taskGradeWalletMatches(resource.data.alumnoId, deliveryId, request.resource.data));
 
       allow delete: if false;
     }

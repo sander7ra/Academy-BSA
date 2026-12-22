@@ -3,6 +3,14 @@ import { auth, db } from "./firebase-config.js";
 
 const CLOUD_NAME = "djbnw9tl";
 const UPLOAD_PRESET = "tareas_team";
+const MAX_TASK_REWARD = 1000;
+const MAX_TASK_RESPONSE = 4000;
+const DELIVERY_METHODS = {
+  foto: "Subir una foto",
+  whatsapp: "Ya la entregué por WhatsApp",
+  texto: "Responder con texto"
+};
+const DELIVERY_LABELS = { foto: "Foto enviada", whatsapp: "Entregada por WhatsApp", texto: "Respuesta escrita" };
 let profile = null;
 const VALID_HOUSES = ["Concordia", "Divitiae", "Fatum", "Virtus"];
 
@@ -139,86 +147,172 @@ function teacherTaskCard(task, submissions) {
   return card;
 }
 
-function teacherSubmission(submission) {
-  const item = el("article", "submission");
-  let evidence;
-  if (submission.metodo === "whatsapp") {
-    evidence = el("div", "whatsapp-evidence", "WhatsApp");
-    evidence.title = "El alumno indicó que entregó la actividad por WhatsApp";
-  } else {
-    const link = el("a");
-    link.href = submission.fotoUrl;
-    link.target = "_blank";
-    link.rel = "noopener";
-    const image = el("img");
-    image.src = submission.fotoUrl;
-    image.alt = `Entrega de ${submission.alumnoNombre || "alumno"}`;
-    link.append(image);
-    evidence = link;
+function taskRewardFor(grade, late) {
+  if (grade === 0) return 0;
+  const base = grade === 100 ? 25 : grade >= 90 ? 20 : grade >= 80 ? 15 : grade >= 70 ? 10 : 5;
+  return base + (late ? 0 : 5);
+}
+
+function deliveryEvidence(delivery, forTeacher) {
+  if (delivery.metodo === "texto") return el("p", "task-text-response", delivery.respuesta);
+  if (delivery.metodo === "whatsapp") return el("div", "whatsapp-evidence", "WhatsApp");
+
+  const image = el("img");
+  image.src = delivery.fotoUrl;
+  image.alt = forTeacher ? `Entrega de ${delivery.alumnoNombre || "alumno"}` : "Tu entrega";
+  if (!forTeacher) return image;
+  const link = el("a");
+  link.href = delivery.fotoUrl;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.append(image);
+  return link;
+}
+
+function deliveryMeta(delivery) {
+  return `${DELIVERY_LABELS[delivery.metodo] || DELIVERY_LABELS.foto} · ${formatDate(delivery.fechaEntrega)}${delivery.entregadaTarde ? " · Tarde" : ""}`;
+}
+
+function rewardSummary(delivery) {
+  const bonus = delivery.monedasBonus > 0 ? ` · incluye ${delivery.monedasBonus} de bonus` : "";
+  return `${delivery.monedasOtorgadas} monedas otorgadas${bonus}`;
+}
+
+function saveTaskGrade(submission, grade, comment, mode, amount) {
+  return runTransaction(db, async transaction => {
+    const deliveryRef = doc(db, "entregas", submission.id);
+    const delivery = (await transaction.get(deliveryRef)).data();
+    if (delivery?.estado !== "pendiente") throw new Error("Esta entrega ya fue calificada.");
+
+    const bonus = mode === "calificacion" ? amount : 0;
+    const reward = mode === "calificacion" ? taskRewardFor(grade, delivery.entregadaTarde) + bonus : amount;
+    if (!Number.isInteger(reward) || reward < 0 || reward > MAX_TASK_REWARD) {
+      throw new Error(`El total debe quedar entre 0 y ${MAX_TASK_REWARD} monedas.`);
+    }
+
+    const walletRef = doc(db, "monederos", delivery.alumnoId);
+    const wallet = reward > 0 ? (await transaction.get(walletRef)).data() : null;
+    if (reward > 0 && (!Number.isInteger(wallet?.saldo) || !Number.isInteger(wallet?.deuda))) {
+      throw new Error("El alumno debe abrir Tienda una vez para preparar su monedero.");
+    }
+    const paidToDebt = Math.min(wallet?.deuda ?? 0, reward);
+    const toWallet = reward - paidToDebt;
+    transaction.update(deliveryRef, {
+      calificacion: grade,
+      comentario: comment,
+      estado: "calificada",
+      calificadaEn: serverTimestamp(),
+      modoMonedas: mode,
+      monedasBonus: bonus,
+      monedasOtorgadas: reward,
+      monedasADueda: paidToDebt,
+      monedasAlMonedero: toWallet
+    });
+    if (wallet) {
+      transaction.update(walletRef, {
+        saldo: wallet.saldo + toWallet,
+        deuda: wallet.deuda - paidToDebt,
+        ultimaOperacion: submission.id,
+        tipoOperacion: "calificacion",
+        actualizadaEn: serverTimestamp()
+      });
+    }
+  });
+}
+
+function taskGradeForm(submission) {
+  const form = el("form", "grade-form");
+  const scoreLabel = el("label", "", "Calificación");
+  const score = el("input");
+  score.type = "number"; score.name = "calificacion"; score.min = "0"; score.max = "100"; score.required = true;
+  scoreLabel.append(score);
+
+  const modeLabel = el("label", "", "Recompensa");
+  const mode = el("select");
+  mode.name = "modoMonedas";
+  for (const [value, title] of [["calificacion", "Según calificación"], ["personalizado", "Total personalizado"]]) {
+    const option = el("option", "", title);
+    option.value = value;
+    mode.append(option);
   }
+  modeLabel.append(mode);
+
+  const amountLabel = el("label");
+  const amountTitle = el("span");
+  const amount = el("input");
+  amount.type = "number"; amount.name = "monedas"; amount.min = "0"; amount.step = "1"; amount.value = "0";
+  amountLabel.append(amountTitle, amount);
+  const summary = el("output", "task-reward-summary");
+  summary.setAttribute("aria-live", "polite");
+
+  const commentLabel = el("label", "task-grade-comment", "Comentario");
+  const comment = el("textarea");
+  comment.name = "comentario"; comment.maxLength = 500; comment.placeholder = "Comentario opcional";
+  commentLabel.append(comment);
+
+  const status = el("p", "form-status");
+  status.setAttribute("role", "status");
+  const button = el("button", "tasks-button", "Calificar");
+  button.type = "submit";
+  form.append(scoreLabel, modeLabel, amountLabel, summary, commentLabel, status, button);
+
+  function updateReward() {
+    const automatic = mode.value === "calificacion";
+    const hasGrade = score.value !== "" && score.validity.valid;
+    const base = automatic && hasGrade ? taskRewardFor(Number(score.value), submission.entregadaTarde) : 0;
+    amountTitle.textContent = automatic ? "Monedas de bonus (opcional)" : "Monedas totales";
+    amount.required = !automatic;
+    amount.max = String(MAX_TASK_REWARD - base);
+    summary.textContent = automatic && !hasGrade ? "Escribe la calificación para calcular las monedas."
+      : amount.validity.valid ? `Total: ${base + Number(amount.value)} monedas${automatic ? ` · ${base} por calificación y puntualidad + ${Number(amount.value)} de bonus` : ""}`
+      : `Escribe un número entero entre 0 y ${amount.max}.`;
+  }
+  let previousMode = mode.value;
+  mode.addEventListener("change", () => {
+    form.dataset[previousMode] = amount.value;
+    amount.value = form.dataset[mode.value] ?? "0";
+    previousMode = mode.value;
+    updateReward();
+  });
+  score.addEventListener("input", updateReward);
+  amount.addEventListener("input", updateReward);
+  updateReward();
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    button.disabled = true;
+    status.textContent = "Guardando calificación…";
+    try {
+      await saveTaskGrade(submission, Number(score.value), comment.value.trim(), mode.value, Number(amount.value));
+      await renderTeacherPanel();
+    } catch (error) {
+      console.error(error);
+      status.textContent = error.code === "permission-denied"
+        ? "Firestore no autorizó la calificación. Comprueba que las reglas actualizadas estén publicadas."
+        : error.message || "No se pudo guardar la calificación.";
+    } finally { button.disabled = false; }
+  });
+  return form;
+}
+
+function teacherSubmission(submission) {
+  const written = submission.metodo === "texto";
+  const item = el("article", written ? "submission task-written" : "submission");
   const body = el("div");
   body.append(el("h4", "", submission.alumnoNombre || "Alumno"));
-  body.append(el("p", "", `${submission.metodo === "whatsapp" ? "Entregada por WhatsApp" : "Foto subida"} · ${formatDate(submission.fechaEntrega)}${submission.entregadaTarde ? " · Tarde" : ""}`));
+  body.append(el("p", "", deliveryMeta(submission)));
+  if (written) body.append(deliveryEvidence(submission, true));
   if (submission.estado === "calificada") {
     body.append(el("div", "score", `${submission.calificacion}/100`));
-    if (Number.isInteger(submission.monedasOtorgadas)) body.append(el("p", "coins-earned", `${submission.monedasOtorgadas} monedas generadas`));
+    if (Number.isInteger(submission.monedasOtorgadas)) body.append(el("p", "coins-earned", rewardSummary(submission)));
     if (Number(submission.monedasADueda || 0) > 0) body.append(el("p", "coins-earned", `${submission.monedasADueda} aplicadas a su deuda · ${Number(submission.monedasAlMonedero || 0)} al monedero`));
     if (submission.comentario) body.append(el("p", "", submission.comentario));
   } else {
-    const form = el("form", "grade-form");
-    const scoreLabel = el("label", "", "Calificación");
-    const score = el("input");
-    score.type = "number"; score.name = "calificacion"; score.min = "1"; score.max = "100"; score.required = true;
-    scoreLabel.append(score);
-    const commentLabel = el("label", "", "Comentario");
-    const comment = el("textarea");
-    comment.name = "comentario"; comment.maxLength = 500; comment.placeholder = "Comentario opcional";
-    commentLabel.append(comment);
-    const button = el("button", "tasks-button", "Calificar");
-    button.type = "submit";
-    form.append(scoreLabel, commentLabel, button);
-    form.addEventListener("submit", async event => {
-      event.preventDefault();
-      const grade = Number(score.value);
-      if (!Number.isInteger(grade) || grade < 1 || grade > 100) return;
-      button.disabled = true; button.textContent = "Guardando…";
-      try {
-        const baseReward = grade === 100 ? 25 : grade >= 90 ? 20 : grade >= 80 ? 15 : grade >= 70 ? 10 : 5;
-        const reward = baseReward + (submission.entregadaTarde ? 0 : 5);
-        await runTransaction(db, async transaction => {
-          const deliveryRef = doc(db, "entregas", submission.id);
-          const studentWalletRef = doc(db, "monederos", submission.alumnoId);
-          const currentDelivery = await transaction.get(deliveryRef);
-          const wallet = await transaction.get(studentWalletRef);
-          if (!currentDelivery.exists() || currentDelivery.data().estado !== "pendiente") throw new Error("Esta entrega ya fue calificada.");
-          if (!wallet.exists()) throw new Error("El alumno debe abrir la versión nueva de la app antes de recibir monedas.");
-          if (!Number.isInteger(wallet.data().deuda)) throw new Error("El alumno debe abrir la versión nueva de la app antes de recibir monedas.");
-          const debt = Number(wallet.data().deuda || 0);
-          const paidToDebt = Math.min(debt, reward);
-          const toWallet = reward - paidToDebt;
-          transaction.update(deliveryRef, {
-            calificacion: grade,
-            comentario: comment.value.trim(),
-            estado: "calificada",
-            calificadaEn: serverTimestamp(),
-            monedasOtorgadas: reward,
-            monedasADueda: paidToDebt,
-            monedasAlMonedero: toWallet
-          });
-          transaction.update(studentWalletRef, {
-            saldo: Number(wallet.data().saldo || 0) + toWallet,
-            deuda: debt - paidToDebt,
-            ultimaOperacion: submission.id,
-            tipoOperacion: "calificacion",
-            actualizadaEn: serverTimestamp()
-          });
-        });
-        await renderTeacherPanel();
-      } catch (error) { console.error(error); button.disabled = false; button.textContent = error.message || "Reintentar"; }
-    });
-    body.append(form);
+    body.append(taskGradeForm(submission));
   }
-  item.append(evidence, body);
+  if (!written) item.append(deliveryEvidence(submission, true));
+  item.append(body);
   return item;
 }
 
@@ -294,48 +388,66 @@ function studentTaskCard(task, delivery) {
   card.append(el("p", "", `Profesor: ${task.profesorNombre || "Sin asignar"}`));
   if (delivery) {
     const box = el("div", "delivery-box");
-    const preview = el("div", "delivery-preview");
-    let evidence;
-    if (delivery.metodo === "whatsapp") evidence = el("div", "whatsapp-evidence", "WhatsApp");
-    else { const image = el("img"); image.src = delivery.fotoUrl; image.alt = "Tu entrega"; evidence = image; }
+    const written = delivery.metodo === "texto";
+    const preview = el("div", written ? "delivery-preview task-written" : "delivery-preview");
     const details = el("div");
     details.append(el("strong", delivery.estado === "calificada" ? "status-graded" : "status-pending", delivery.estado === "calificada" ? "Calificada" : "Pendiente de calificar"));
-    details.append(el("p", "", `${delivery.metodo === "whatsapp" ? "Entregada por WhatsApp" : "Foto enviada"} · ${formatDate(delivery.fechaEntrega)}${delivery.entregadaTarde ? " · Tarde" : ""}`));
+    details.append(el("p", "", deliveryMeta(delivery)));
+    if (written) details.append(deliveryEvidence(delivery, false));
     if (delivery.estado === "calificada") {
       details.append(el("div", "score", `${delivery.calificacion}/100`));
-      if (Number.isInteger(delivery.monedasOtorgadas)) details.append(el("p", "coins-earned", `${delivery.monedasOtorgadas} monedas generadas`));
+      if (Number.isInteger(delivery.monedasOtorgadas)) details.append(el("p", "coins-earned", rewardSummary(delivery)));
       if (Number(delivery.monedasADueda || 0) > 0) details.append(el("p", "coins-earned", `${delivery.monedasADueda} pagaron tu deuda · ${Number(delivery.monedasAlMonedero || 0)} llegaron a tu monedero`));
       if (delivery.comentario) details.append(el("p", "", `Comentario: ${delivery.comentario}`));
     }
-    preview.append(evidence, details); box.append(preview); card.append(box);
+    if (!written) preview.append(deliveryEvidence(delivery, false));
+    preview.append(details); box.append(preview); card.append(box);
   } else if (task.estado === "activa") {
     const form = el("form", "delivery-box");
     const methods = el("fieldset", "delivery-methods");
     methods.append(el("legend", "", "¿Cómo entregarás la tarea?"));
-    const photoOption = el("label", "method-option");
-    const photoRadio = el("input"); photoRadio.type = "radio"; photoRadio.name = "metodo"; photoRadio.value = "foto"; photoRadio.checked = true;
-    photoOption.append(photoRadio, document.createTextNode(" Subir una foto"));
-    const whatsappOption = el("label", "method-option");
-    const whatsappRadio = el("input"); whatsappRadio.type = "radio"; whatsappRadio.name = "metodo"; whatsappRadio.value = "whatsapp";
-    whatsappOption.append(whatsappRadio, document.createTextNode(" Ya la entregué por WhatsApp"));
-    methods.append(photoOption, whatsappOption);
+    for (const [value, title] of Object.entries(DELIVERY_METHODS)) {
+      const option = el("label", "method-option");
+      const radio = el("input");
+      radio.type = "radio"; radio.name = "metodo"; radio.value = value; radio.checked = value === "foto";
+      option.append(radio, document.createTextNode(` ${title}`));
+      methods.append(option);
+    }
     const label = el("label", "upload-label", "Seleccionar foto de la tarea");
     const input = el("input"); input.type = "file"; input.accept = "image/jpeg,image/png,image/webp"; input.required = true;
     label.append(input);
     const selected = el("p", "selected-file", "JPG, PNG o WebP · máximo 15 MB antes de comprimir");
     input.addEventListener("change", () => { selected.textContent = input.files[0]?.name || "Ninguna imagen seleccionada"; });
+    const answerLabel = el("label", "task-answer-label", "Tu respuesta");
+    const answer = el("textarea");
+    answer.name = "respuesta"; answer.rows = 5; answer.maxLength = MAX_TASK_RESPONSE;
+    answer.placeholder = "Escribe tu respuesta aquí…";
+    answerLabel.append(answer);
+    answerLabel.hidden = true;
     methods.addEventListener("change", () => {
-      const whatsapp = whatsappRadio.checked;
-      label.hidden = whatsapp; selected.hidden = whatsapp; input.required = !whatsapp;
+      const method = form.elements.metodo.value;
+      const photo = method === "foto";
+      label.hidden = selected.hidden = !photo;
+      input.required = photo;
+      input.disabled = !photo;
+      answerLabel.hidden = method !== "texto";
+      answer.required = method === "texto";
+      answer.disabled = !answer.required;
     });
     const status = el("p", "form-status"); status.setAttribute("role", "status");
     const button = el("button", "tasks-button", "Entregar tarea"); button.type = "submit";
-    form.append(methods, label, selected, status, button);
+    form.append(methods, label, selected, answerLabel, status, button);
     form.addEventListener("submit", async event => {
       event.preventDefault();
-      const method = whatsappRadio.checked ? "whatsapp" : "foto";
+      const method = form.elements.metodo.value;
       const file = input.files[0];
+      const writtenAnswer = answer.value.trim();
       if (method === "foto" && !file) return;
+      if (method === "texto" && !writtenAnswer) {
+        status.textContent = "Escribe tu respuesta antes de entregar.";
+        answer.focus();
+        return;
+      }
       button.disabled = true; button.textContent = method === "foto" ? "Subiendo foto…" : "Registrando entrega…"; status.textContent = "";
       try {
         const upload = method === "foto" ? await uploadToCloudinary(file) : { fotoUrl: "", publicId: "" };
@@ -347,6 +459,7 @@ function studentTaskCard(task, delivery) {
           alumnoId: auth.currentUser.uid,
           alumnoNombre: String(profile.nombre || profile.usuario || "Alumno"),
           metodo: method,
+          ...(method === "texto" ? { respuesta: writtenAnswer } : {}),
           fotoUrl: upload.fotoUrl,
           publicId: upload.publicId,
           fechaEntrega: serverTimestamp(),
@@ -416,7 +529,7 @@ export async function initTasksPage() {
     intro.textContent = "Publica actividades y califica únicamente las entregas de tus propias tareas.";
     await renderTeacherPanel();
   } else if (profile.rol === "alumno") {
-    intro.textContent = "Consulta las actividades de tu grado, entrégalas con foto o por WhatsApp y revisa tus calificaciones.";
+    intro.textContent = "Consulta las actividades de tu grado, entrégalas con foto, por WhatsApp o con una respuesta escrita y revisa tus calificaciones.";
     await renderStudentPanel();
   } else {
     root.replaceChildren(messageBox("Este rol todavía no tiene acceso al módulo de tareas."));

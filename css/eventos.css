@@ -1,0 +1,71 @@
+.events-page { max-width: 64rem; margin-inline: auto }
+.events-page h1 { margin: 0 0 1.1rem }
+.events-app, .event-form, .event-grid { display: grid; gap: .9rem; min-width: 0 }
+.event-block {
+  min-width: 0;
+  display: grid;
+  justify-items: start;
+  gap: .75rem;
+  padding: clamp(.85rem, 3vw, 1.45rem);
+  border: 1px solid var(--line);
+  border-radius: .95rem;
+  background: var(--surface);
+  color: var(--paper-ink);
+  overflow-wrap: anywhere;
+}
+.event-block > :is(h2, h3, p), .event-entry p { margin: 0 }
+.event-block h3 { color: var(--gold); font: 700 1.65rem var(--serif) }
+.event-description { white-space: pre-wrap }
+.event-meta, .event-note { color: var(--muted); font-size: .9rem }
+.event-note:empty { display: none }
+.event-actions { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center }
+.event-actions button, .event-block > button { white-space: normal }
+.event-link { color: var(--gold-dark); font-weight: 700 }
+.event-form > :is(.event-field, .event-block), .event-option-editor, .event-entry { width: 100% }
+.event-field { display: grid; gap: .3rem; min-width: 0; font-weight: 600 }
+.event-field:has(> input:is([type="checkbox"], [type="radio"])) {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: .5rem;
+}
+.event-field :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: .55rem .65rem;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-weight: 400;
+}
+.event-field textarea { resize: vertical }
+.event-option-editor, .event-choices { display: grid; gap: .6rem; min-width: 0 }
+.event-option-editor > button { justify-self: start }
+.event-option-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; align-items: end }
+.event-choices { border: 0; padding: 0; margin: 0 }
+.event-choices legend { margin-bottom: .5rem }
+.event-ballots { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem }
+.event-entry { display: grid; gap: .4rem; padding-top: .65rem; border-top: 1px solid var(--line) }
+.event-results { margin: 0; padding-inline-start: 1.1rem }
+.events-app [hidden] { display: none !important }
+@media (max-width: 650px) { .event-ballots { grid-template-columns: minmax(0, 1fr) } }
+
+.event-audience, .event-audience-picker { width: 100%; min-width: 0; display: grid; gap: .55rem }
+.event-audience {
+  border: 1px solid var(--line);
+  border-radius: .7rem;
+  padding: .75rem;
+}
+.event-student-list {
+  display: grid;
+  gap: .35rem;
+  max-height: 14rem;
+  overflow: auto;
+  padding-inline: .25rem;
+}
+.event-voter-registry { width: 100%; padding-block: .35rem }
+.event-voter-registry summary { color: var(--gold-dark); cursor: pointer; font-weight: 700 }
+.event-voter-registry > div { margin-top: .7rem }
+.event-actions .event-delete { color: var(--danger) }

@@ -658,10 +658,9 @@ export async function initStorePage(message = "") {
         <h2>¿Cómo consigo monedas?</h2>
 
         <p>
-          Entrega tareas y espera a que tu profesor las
-          califique. Las mejores calificaciones reciben
-          más monedas y entregar a tiempo da una
-          bonificación.
+          Tu profesor puede elegir las monedas de cada tarea o usar la
+          tabla de calificaciones. Si usa la tabla, también puede darte
+          monedas de bonus.
         </p>
 
         <ul>
@@ -670,7 +669,8 @@ export async function initStorePage(message = "") {
           <li>80–89: 15 monedas</li>
           <li>70–79: 10 monedas</li>
           <li>1–69: 5 monedas</li>
-          <li>Entrega a tiempo: +5 monedas</li>
+          <li>0: 0 monedas de base</li>
+          <li>Entrega a tiempo con calificación mayor a 0: +5 monedas</li>
         </ul>
       </dialog>
 

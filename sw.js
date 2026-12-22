@@ -1,7 +1,8 @@
 const ROOT = new URL("./", self.location.href);
 const CACHE_PREFIX = `academy-sba:${ROOT.pathname}:`;
-const CACHE = `${CACHE_PREFIX}v34`;
+const CACHE = `${CACHE_PREFIX}v38`;
 const FILES = [
+  "./pages/eventos.html", "./js/eventos.js", "./js/eventos-datos.js", "./css/eventos.css",
   "./pages/examen.html", "./js/examen.js", "./js/examen-horario.js",
   "./css/academia.css", "./js/appearance.js", "./js/settings.js",
   "./", "./index.html", "./css/global.css", "./css/login.css", "./css/portal.css", "./css/tasks.css", "./css/economy.css", "./css/community.css",

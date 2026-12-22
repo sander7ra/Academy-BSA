@@ -177,3 +177,32 @@ Los profesores ven `Alumnos` y `Reportes` en lugar de `Casa` y `Calendario`. Sol
 Las recompensas de tareas pagan primero cualquier deuda. El alumno también puede abonar total o parcialmente desde la Tienda. Las colecciones `estadoAcademico`, `accionesDisciplina`, `publicaciones` y `reportesPosts` se crean automáticamente.
 
 Después de reemplazar el proyecto, publica también el nuevo archivo `firestore.rules`. Sin esas reglas, las funciones nuevas aparecerán en pantalla pero Firebase rechazará sus operaciones.
+
+## Eventos y elecciones
+
+**Eventos** aparece junto a **Solicitudes** en el menú **Más** del celular y en el menú lateral de escritorio. Los dos profesores pueden publicar y editar avisos, revisar inscripciones y programar las votaciones. Todos los alumnos pueden abrir los avisos.
+
+- **Crear evento:** escribe el título y la descripción. Activa Enlace, Inscripciones o Votación según lo que necesites. Las inscripciones pueden ser gratuitas o de pago, con revisión opcional. Las votaciones generales admiten de 2 a 15 opciones.
+- **Candidatos por casa:** en Crear evento activa Inscripciones y elige **Candidatos por casa**. Si también activas Votación, las boletas se llenarán con las candidaturas aceptadas de cada casa. Para una sola lista, elige **Candidatos en general**; con votación puedes escribir las opciones o usar los candidatos aceptados. Explica en el aviso qué evidencia deben enviar y agrega el enlace si corresponde.
+- **Inscripciones:** el profesor elige fecha y hora de cierre en horario de CDMX. En eventos anteriores aparece como punto de partida el cierre que ya tenían. Los profesores pueden aceptar candidaturas sin cupo fijo; cada alumno puede postularse una vez. Las coins se descuentan al inscribirse y, si se rechaza la solicitud, regresan a su saldo. Los profesores pueden revisar solicitudes pendientes después del cierre.
+- **Boletas:** tras el cierre de inscripciones y la revisión de todas las pendientes, programa la apertura y el cierre en hora de CDMX. Se generan las boletas con los candidatos aceptados. Cualquier alumno puede votar una vez en cada casa. Si su candidatura fue aceptada, se bloquea la boleta de esa casa. Los rechazados pueden votar en las cuatro. En las encuestas generales se permite un voto.
+- **Quién puede votar:** en el editor elige **Todos los alumnos**, **Todos excepto…** o **Solo permitir a…**. Busca por nombre o usuario y marca las cuentas. La lista muestra alumnos con perfil público, que se genera al entrar en la app. Al programar la votación se fijan las opciones, los horarios y los participantes. En las elecciones por casa sigue aplicándose la restricción de los candidatos aceptados.
+- **Registro de votos:** las votaciones programadas con esta versión muestran a los profes el usuario y su elección, incluso durante la votación. Los alumnos reciben un aviso antes de votar y ven solo los resultados agregados al cierre. Las votaciones programadas con la versión anterior conservan su privacidad en la app. Si hay empate, la app lo muestra para que lo resuelvan los profesores.
+- **Eliminar evento:** cualquiera de los profesores puede retirarlo del listado y cerrar sus formularios. Primero debe resolver las postulaciones pendientes. El historial se conserva y los cobros de las postulaciones aceptadas no se reembolsan al eliminar el evento.
+
+### Probar antes de publicar
+
+Usa una copia local conectada a un proyecto de prueba o al emulador de Firestore. Prueba con dos profesores y alumnos de casas distintas. Comprueba que los dos profes puedan editar el mismo evento, que una segunda inscripción se rechace, que se cumpla la fecha de cierre elegida, que el reembolso solo ocurra una vez y que una candidatura aceptada bloquee únicamente la boleta correspondiente. Usa **Actualizar** si la pantalla se quedó abierta mientras cambió la etapa.
+
+Para activar Eventos en el sitio público, revisa primero que `firestore.rules` incluya cualquier cambio propio que se haya publicado después del respaldo, y publica las reglas junto con esta versión de la web. La app crea los documentos de Eventos al usarse. No hay que crear colecciones a mano.
+
+## Entregas escritas y recompensas de tareas
+
+En **Tareas**, el alumno puede entregar con una foto, marcar que ya entregó por WhatsApp o elegir **Responder con texto**. La respuesta escrita admite hasta 4,000 caracteres y se muestra en la entrega del alumno y en la revisión de su profesor.
+
+Al calificar una entrega, el profesor guarda la nota de **0 a 100** y elige cómo otorgar las monedas:
+
+- **Según calificación:** aplica la tabla que ya usaba la app, conserva la bonificación por puntualidad en notas mayores a cero y deja añadir monedas de bonus. Una nota de cero tiene base de cero.
+- **Total personalizado:** el profesor escribe el total que quiere entregar, de 0 a 1,000 monedas. El total no depende de la nota ni de la hora de entrega.
+
+El total de la recompensa tiene un máximo de 1,000 monedas en ambos modos. La recompensa se guarda junto con la calificación y paga primero la deuda del alumno. Para habilitar las entregas escritas y la recompensa configurable, carga el `firestore.rules` de esta versión antes de probarlas contra Firebase.
